@@ -1,37 +1,72 @@
-using UnityEditor.Experimental.GraphView;
+//Written by Dylan Meyer 10/6/2026
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-public class PlayerCam : MonoBehaviour
+public class PlayerCamera : MonoBehaviour
 {
-    public float sensX;
-    public float sensY;
+    [Header("References")]
+    public Transform playerBody;
 
-    public Transform orientation;
+    [Header("Look")]
+    public float mouseSensitivity = 0.1f;
+    public float maxLookAngle = 89f;
 
-    float xRotation;
-    float yRotation;
+    InputAction lookAction;
+    float yaw;
+    float pitch;
 
+    private void Awake()
+    {
+        if (playerBody == null)
+        {
+            playerBody = transform.parent;
+        }
+
+        lookAction = new InputAction("Look", InputActionType.Value);
+        lookAction.AddBinding("<Mouse>/delta");
+    }
+
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
-        // Locking cursor to the camera control, and removing visibility
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        yaw = playerBody.eulerAngles.y;
+        LockCursor(true);
     }
 
+    private void OnEnable()
+    {
+        lookAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        lookAction.Disable();
+    }
+
+    // Update is called once per frame
     private void Update()
     {
-        // Get mouse input
-        float mouseX = Input.GetAxisRaw("Mouse X") * Time.deltaTime * sensX;
-        float mouseY = Input.GetAxisRaw("Mouse Y") * Time.deltaTime * sensY;
+        //Escape frees the mouse, clicking the game window locks it again
+        if (Keyboard.current.escapeKey.wasPressedThisFrame) { LockCursor(false); }
+        if (Mouse.current.leftButton.wasPressedThisFrame) { LockCursor(true); }
 
-        yRotation += mouseX;
-        xRotation -= mouseY;
-        // Making sure that player cannot look more than 90 degrees up or down
-        xRotation = Mathf.Clamp(xRotation, -90f, 90f);
+        //Don't look around while cursor is free
+        if (Cursor.lockState != CursorLockMode.Locked) { return; }
 
-        // Rotate cam and orientation
-        transform.rotation = Quaternion.Euler(xRotation, yRotation, 0);
-        orientation.rotation = Quaternion.Euler(0,yRotation, 0);
+        //Mouse delta is already "per frame" so no need to multiply by Time.deltaTime
+        Vector2 look = lookAction.ReadValue<Vector2>() * mouseSensitivity;
+        yaw += look.x;
+        pitch = Mathf.Clamp(pitch - look.y, -maxLookAngle, maxLookAngle);
+
+        playerBody.rotation = Quaternion.Euler(0f, yaw, 0f); //body turns left/right
+        transform.localRotation = Quaternion.Euler(pitch, 0f, 0f); //Tilts camera up/down
 
     }
+
+    private void LockCursor(bool locked)
+    {
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !locked;
+    }
+
 }

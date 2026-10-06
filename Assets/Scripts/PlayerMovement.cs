@@ -1,114 +1,156 @@
-// Written by Dylan Meyer 10/4/2026
-
+//Written By Dylan Meyer 10/6/2026
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-public class PlayerMovement : MonoBehaviour
+[RequireComponent(typeof(CharacterController))]
+public class Player2Movement : MonoBehaviour
 {
+    //Setting the class variables
     [Header("Movement")]
     public float moveSpeed = 7f;
-    public float groundDrag = 10f;
+    public float sprintSpeed = 12f;
+    public float groundAcceleration = 50f;
+    [Range(0,1f)]
+    public float airMultiplier = 0.4f;
 
+
+    [Header("Jumping")]
     public float jumpForce = 8f;
-    public float jumpCooldown;
-    public float airMultiplier;
-    bool readyToJump;
+    public float jumpCooldown = 0.25f;
+    public float gravity = -20f;
+    public float groundedStickForce = -2f;
+    bool readyToJump = true;
 
     [Header("Ground Check")]
-    public float playerHeight;
     public LayerMask Ground;
+    public float groundCheckExtra = 0.2f;
     bool grounded;
 
-    [Header("Keybinds")]
-    public KeyCode jumpKey = KeyCode.Space;
+    [Header("Abilities")]
+    public bool sprintUnlocked = false;
+    public bool IsSprinting { get; private set; }
 
     public Transform orientation;
 
-    float horizontalInput;
-    float verticalInput;
+    //Input System
+    InputAction moveAction;
+    InputAction jumpAction;
+    InputAction sprintAction;
 
+    Vector2 moveInput;
     Vector3 moveDirection;
+    Vector3 horizontalVelocity;
+    float verticalVelocity;
+    float currentSpeed; //the speed we are aiming for; locked inat takoff while airbone
 
-    Rigidbody rb;
+    CharacterController controller;
 
-    private void Start()
+    // Awake is called when the script instance is being loaded
+    private void Awake()
     {
-        rb = GetComponent<Rigidbody>();
-        rb.freezeRotation = true;
+        controller = GetComponent<CharacterController>();
+        currentSpeed = moveSpeed;
 
-        readyToJump = true;
+        moveAction = new InputAction("Move", InputActionType.Value);
+        moveAction.AddCompositeBinding("2DVector")
+            .With("Up", "<Keyboard>/w")
+            .With("Down", "<Keyboard>/s")
+            .With("Left", "<Keyboard>/a")
+            .With("Right", "<Keyboard>/d");
+        moveAction.AddCompositeBinding("2DVector")
+            .With("Up", "<Keyboard>/upArrow")
+            .With("Down", "<Keyboard>/downArrow")
+            .With("Left", "<Keyboard>/leftArrow")
+            .With("Right", "<Keyboard>/rightArrow");
+
+        jumpAction = new InputAction("Jump", InputActionType.Button);
+        jumpAction.AddBinding("<Keyboard>/space");
+
+        sprintAction = new InputAction("Sprint", InputActionType.Button);
+        sprintAction.AddBinding("<Keyboard>/leftShift");
     }
 
-    private void Update()
+    private void OnEnable()
     {
-        //Ground check
-        grounded = Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f + 0.2f, Ground);
+        moveAction.Enable();
+        jumpAction.Enable();
+        sprintAction.Enable();
+    }
 
+    private void OnDisable()
+    {
+        moveAction.Disable();
+        jumpAction.Disable();
+        sprintAction.Disable();
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        GroundCheck();
         MyInput();
-        SpeedControl();
-
-        // Handle Drag
-        if (grounded)
-            rb.linearDamping = groundDrag;
-        else
-            rb.linearDamping = 0;
-
+        MovePlayer();
     }
 
-    private void FixedUpdate()
+    private void GroundCheck()
     {
-        MovePlayer();
+        Bounds b = controller.bounds;
+        float distance = b.extents.y + groundCheckExtra;
+        grounded = Physics.Raycast(b.center, Vector3.down, distance, Ground);
     }
 
     private void MyInput()
     {
-        horizontalInput = Input.GetAxisRaw("Horizontal");
-        verticalInput = Input.GetAxisRaw("Vertical");
+        moveInput = moveAction.ReadValue<Vector2>();
 
-        //when to jump
-        if(Input.GetKey(jumpKey) && readyToJump && grounded)
+        IsSprinting = sprintUnlocked && sprintAction.IsPressed() && moveInput.sqrMagnitude > 0.01f;
+
+        // When to jump
+        if (jumpAction.IsPressed() && readyToJump && grounded)
         {
             readyToJump = false;
-
             Jump();
-
             Invoke(nameof(ResetJump), jumpCooldown);
         }
     }
 
     private void MovePlayer()
     {
-        //Calculate Movement Direction
-        moveDirection = orientation.forward * verticalInput  + orientation.right * horizontalInput;
-        
-        //on ground
-        if(grounded)
-            rb.AddForce(moveDirection.normalized * moveSpeed * 10f, ForceMode.Force);
+        moveDirection = orientation.forward * moveInput.y + orientation.right * moveInput.x;
+        moveDirection.y = 0;
+        moveDirection = Vector3.ClampMagnitude(moveDirection, 1f);
 
-        //in air
-        else if (!grounded)
-            rb.AddForce(moveDirection.normalized * moveSpeed * 10f * airMultiplier, ForceMode.Force);
-
-    }
-
-    private void SpeedControl()
-    {
-        Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-
-        //limit velocity if needed
-        if(flatVel.magnitude > moveSpeed)
+        if (grounded)
         {
-            Vector3 limitedVel = flatVel.normalized * moveSpeed;
-            rb.linearVelocity = new Vector3(limitedVel.x, rb.linearVelocity.y, limitedVel.z);
+            currentSpeed = IsSprinting ? sprintSpeed : moveSpeed;
         }
 
+
+        Vector3 targetVelocity = moveDirection * currentSpeed;
+        float accel = grounded ? groundAcceleration : groundAcceleration * airMultiplier;
+        horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, accel * Time.deltaTime);
+
+        if (grounded && verticalVelocity < 0f)
+        {
+            verticalVelocity = groundedStickForce;
+        }
+        else
+        {
+            verticalVelocity += gravity * Time.deltaTime;
+        }
+
+        Vector3 velocity = horizontalVelocity + Vector3.up * verticalVelocity;
+        controller.Move(velocity * Time.deltaTime);
+
+        if ((controller.collisionFlags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
+        {
+            verticalVelocity = 0f;
+        }
     }
 
     private void Jump()
     {
-        // reset y velocity
-        rb.linearVelocity = new Vector3(rb.linearVelocity.x,0f, rb.linearVelocity.z);
-
-        rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
+        verticalVelocity = jumpForce;
     }
 
     private void ResetJump()
