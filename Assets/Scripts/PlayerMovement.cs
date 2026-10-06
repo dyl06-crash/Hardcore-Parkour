@@ -6,7 +6,6 @@ public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 7f;
-
     public float groundDrag = 10f;
 
     public float jumpForce = 8f;
