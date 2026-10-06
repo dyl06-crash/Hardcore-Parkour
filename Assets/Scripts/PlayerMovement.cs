@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(CharacterController))]
-public class Player2Movement : MonoBehaviour
+public class PlayerMovement : MonoBehaviour
 {
     //Setting the class variables
     [Header("Movement")]
