@@ -6,10 +6,12 @@ public class DashAbility : AbilityBase
     const float DashSpeed = 25f;
     const float DashDuration = 0.15f;
     const float DashCooldown = 1f;
+    const float ExitSpeedFraction = 0.8f;
 
     InputAction dashAction;
     float dashTimer;
     float cooldownTimer;
+    bool dashing;
     Vector3 dashDirection;
 
     public override void OnUnlock(PlayerMovement p)
@@ -37,13 +39,21 @@ public class DashAbility : AbilityBase
 
             dashTimer = DashDuration;
             cooldownTimer = DashCooldown;
+            dashing = true;
         }
 
-        if (dashTimer > 0f)
+        if (dashing)
         {
             dashTimer -= Time.deltaTime;
-            velocity = dashDirection * DashSpeed;
-            return true;
+
+            if (dashTimer > 0f)
+            {
+                velocity = dashDirection * DashSpeed;
+                return true;
+            }
+
+            dashing = false;
+            p.HorizontalVelocity = dashDirection * p.moveSpeed * ExitSpeedFraction;
         }
 
         velocity = default;
