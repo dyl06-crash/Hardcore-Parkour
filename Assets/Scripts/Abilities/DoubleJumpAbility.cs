@@ -17,4 +17,9 @@ public class DoubleJumpAbility : AbilityBase
         p.VerticalVelocity = p.jumpForce;
         return true;
     }
+
+    public override void OnLanded(PlayerMovement p)
+    {
+        used = false;
+    }
 }

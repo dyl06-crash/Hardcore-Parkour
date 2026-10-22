@@ -150,7 +150,7 @@ public class PlayerMovement : MonoBehaviour
         float distance = b.extents.y + groundCheckExtra;
         grounded = Physics.Raycast(b.center, Vector3.down, distance, Ground);
 
-        //Just touched won this frame
+        //Just touched down this frame
         if (grounded && !wasGrounded)
         {
             for (int i = 0; i < abilities.Count; i++)
