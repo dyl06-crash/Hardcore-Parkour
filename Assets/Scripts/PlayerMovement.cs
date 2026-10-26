@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using System;
+using Unity.VisualScripting;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
@@ -237,6 +238,16 @@ public class PlayerMovement : MonoBehaviour
         {
             verticalVelocity = 0f;
         }
+    }
+
+    public void TeleportTo(Vector3 position, Quaternion rotation)
+    {
+        controller.enabled = false;
+        transform.SetPositionAndRotation(position, rotation);
+        controller.enabled = true;
+
+        horizontalVelocity = Vector3.zero;
+        verticalVelocity = 0f;
     }
 
     private void Jump()
