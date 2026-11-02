@@ -1,0 +1,548 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Builds the three Forest world levels (Forest_1, Forest_2, Forest_3) out of the Kenney platformer models.
+/// Menu: Tools > Hardcore Parkour > Build Forest Levels
+///
+/// The layouts live in ForestLevelLayouts.cs. Every jump in them was checked against PlayerMovement
+/// (jumpForce 8, gravity -20, moveSpeed 7) + DoubleJumpAbility, so the main route works at walking speed.
+/// Running the menu again rebuilds the scenes from scratch (any hand edits to those scenes are replaced).
+/// </summary>
+public static partial class ForestLevelBuilder
+{
+    const string ModelFolder = "Assets/Textures/Models/FBX format/";
+    const string SceneFolder = "Assets/Scenes/Forest";
+    const string PlayerPrefab = "Assets/Player/PlayerCharControl.prefab";
+    const string DoubleJumpShrinePrefab = "Assets/Prefabs/Double Jump Shrine.prefab";
+    const string DashShrinePrefab = "Assets/Prefabs/Dash Srine.prefab";
+    const string PortalMaterialPath = "Assets/Textures/Materials/ForestPortal.mat";
+
+    const float FloorY = -26f;      // decorative forest floor far below the route
+    const float DeathY = -14f;      // falling below this sends you back to the start
+
+    enum G { Main, DeadEnd, Shortcut }
+
+    static int groundLayer;
+    static Transform root, mainGroup, deadGroup, shortGroup, decorGroup, floorGroup, gameplayGroup;
+    static readonly Dictionary<string, GameObject> models = new Dictionary<string, GameObject>();
+    static readonly Dictionary<string, Bounds> modelBounds = new Dictionary<string, Bounds>();
+    static readonly List<string> missing = new List<string>();
+    static Material portalMat;
+
+    [MenuItem("Tools/Hardcore Parkour/Build Forest Levels")]
+    public static void BuildAll()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        groundLayer = LayerMask.NameToLayer("Ground");
+        if (groundLayer != 8)
+        {
+            Debug.LogError("Forest builder: layer 8 must be named \"Ground\" (PlayerMovement's ground check uses it).");
+            return;
+        }
+
+        models.Clear(); modelBounds.Clear(); missing.Clear();
+        EnsureFolder(SceneFolder);
+        portalMat = MakePortalMaterial();
+
+        var built = new List<string>();
+        built.Add(BuildForest1());
+        built.Add(BuildForest2());
+        built.Add(BuildForest3());
+        AddToBuildSettings(built);
+
+        if (missing.Count > 0)
+            Debug.LogWarning("Forest builder: these models were not found and were skipped: " + string.Join(", ", missing));
+
+        EditorSceneManager.OpenScene(built[0]);
+        Debug.Log("Forest levels built: " + string.Join(", ", built) + " (added to the build scene list).");
+    }
+
+    // ------------------------------------------------------------------ scene setup
+
+    static void BeginScene(string title, string skyPath, Color fog)
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+        // the player prefab brings its own camera
+        var cam = GameObject.Find("Main Camera");
+        if (cam != null) Object.DestroyImmediate(cam);
+
+        var sun = GameObject.Find("Directional Light");
+        if (sun != null)
+        {
+            sun.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
+            var l = sun.GetComponent<Light>();
+            l.color = new Color(1f, 0.95f, 0.84f);
+            l.intensity = 1.15f;
+            l.shadows = LightShadows.Soft;
+        }
+
+        var sky = AssetDatabase.LoadAssetAtPath<Material>("Assets/" + skyPath);
+        if (sky != null) RenderSettings.skybox = sky;
+
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.62f, 0.70f, 0.78f);
+        RenderSettings.ambientEquatorColor = new Color(0.45f, 0.53f, 0.42f);
+        RenderSettings.ambientGroundColor = new Color(0.24f, 0.22f, 0.17f);
+
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogColor = fog;
+        RenderSettings.fogStartDistance = 45f;
+        RenderSettings.fogEndDistance = 190f;
+
+        root = new GameObject(title).transform;
+        mainGroup = Group("Main Route");
+        deadGroup = Group("Dead Ends");
+        shortGroup = Group("Shortcuts");
+        decorGroup = Group("Decoration");
+        floorGroup = Group("Forest Floor");
+        gameplayGroup = Group("Gameplay");
+    }
+
+    static string EndScene(string sceneName)
+    {
+        string path = SceneFolder + "/" + sceneName + ".unity";
+        EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
+        return path;
+    }
+
+    static Transform Group(string name)
+    {
+        var t = new GameObject(name).transform;
+        t.SetParent(root, false);
+        return t;
+    }
+
+    static Transform GroupFor(G g)
+    {
+        return g == G.DeadEnd ? deadGroup : g == G.Shortcut ? shortGroup : mainGroup;
+    }
+
+    // ------------------------------------------------------------------ walkable pieces
+    // Every piece's pivot sits on the middle of its walking surface, so "top" is where your feet go.
+
+    /// Floating grass island with a tapered dirt underside.
+    static void Island(string name, float x, float z, float w, float d, float top, float h, G g)
+    {
+        var p = Piece(name, x, z, top, g);
+        AddBox(p.gameObject, w, 1f, d);
+        TileTop(p, "block-grass-overhang-large", w, d, 1f, 2.1f);
+
+        // tapered underside so it reads as a chunk of earth, not a slab
+        float y = -1f;
+        float[] widths = { 0.8f, 0.55f, 0.3f };
+        float rest = Mathf.Max(h - 1f, 0f);
+        for (int i = 0; i < widths.Length && rest > 0.05f; i++)
+        {
+            float layer = Mathf.Min(rest, i == 0 ? 1.2f : 1f);
+            var chunk = Spawn("block-grass-large-tall", p, new Vector3(0, y - layer, 0),
+                              new Vector3(w * widths[i], layer, d * widths[i]), (i * 90f) % 360f);
+            if (chunk != null) FitBox(chunk, "block-grass-large-tall");
+            y -= layer;
+            rest -= layer;
+        }
+    }
+
+    /// Solid block of earth (cliffs, walls, pillars). Its body goes h metres down from the top.
+    static void Column(string name, float x, float z, float w, float d, float top, float h, G g)
+    {
+        var p = Piece(name, x, z, top, g);
+        AddBox(p.gameObject, w, h, d);
+        TileTop(p, "block-grass-large", w, d, 1f, 2.1f);
+
+        float body = h - 1f;
+        if (body <= 0.05f) return;
+        int nx = Mathf.Max(1, Mathf.CeilToInt(w / 4.2f));
+        int nz = Mathf.Max(1, Mathf.CeilToInt(d / 4.2f));
+        int ny = Mathf.Max(1, Mathf.CeilToInt(body / 4f));
+        float tw = w / nx, td = d / nz, th = body / ny;
+        for (int iy = 0; iy < ny; iy++)
+            for (int ix = 0; ix < nx; ix++)
+                for (int iz = 0; iz < nz; iz++)
+                {
+                    float cx = -w / 2 + tw * (ix + 0.5f);
+                    float cz = -d / 2 + td * (iz + 0.5f);
+                    float by = -1f - th * (iy + 1);
+                    Spawn("block-grass-large-tall", p, new Vector3(cx, by, cz), new Vector3(tw, th, td), 0f);
+                }
+    }
+
+    /// Thin earth ledge (0.5 m thick), used for climbing steps.
+    static void Ledge(string name, float x, float z, float w, float d, float top, G g)
+    {
+        var p = Piece(name, x, z, top, g);
+        AddBox(p.gameObject, w, 0.5f, d);
+        TileTop(p, "block-grass-low-large", w, d, 0.5f, 2.6f);
+    }
+
+    /// Wooden plank platform or bridge (0.3 m thick).
+    static void Plank(string name, float x, float z, float w, float d, float top, G g)
+    {
+        var p = Piece(name, x, z, top, g);
+        AddBox(p.gameObject, w, 0.3f, d);
+        TileTop(p, "platform", w, d, 0.3f, 1.7f);
+    }
+
+    /// Hexagon stump column, diam wide, going h metres down.
+    static void Hex(string name, float x, float z, float diam, float top, float h, G g)
+    {
+        var p = Piece(name, x, z, top, g);
+        AddBox(p.gameObject, diam, h, diam);
+        Bounds b = ModelBounds("block-grass-hexagon");
+        float s = b.size.x > 0 ? diam / Mathf.Min(b.size.x, b.size.z) : 1f;
+        Spawn("block-grass-hexagon", p, new Vector3(0, -1f, 0), new Vector3(b.size.x * s, 1f, b.size.z * s), 0f);
+
+        float body = h - 1f;
+        int ny = Mathf.Max(1, Mathf.CeilToInt(body / 2f));
+        float th = body / ny;
+        for (int i = 0; i < ny; i++)
+            Spawn("block-grass-hexagon", p, new Vector3(0, -1f - th * (i + 1), 0),
+                  new Vector3(b.size.x * s * 0.92f, th, b.size.z * s * 0.92f), 0f);
+    }
+
+    /// Crumbles a moment after you land on it, comes back a few seconds later.
+    static void Vanish(string name, float x, float z, float w, float d, float top, G g)
+    {
+        var p = Piece(name, x, z, top, g);
+        p.gameObject.isStatic = false;
+        AddBox(p.gameObject, w, 0.5f, d);
+        var visual = Spawn("block-moving-blue", p, new Vector3(0, -0.5f, 0), new Vector3(w, 0.5f, d), 0f);
+        if (visual != null) SetStatic(visual, false);
+        var dp = p.gameObject.AddComponent<DisappearingPlatform>();
+        dp.mode = DisappearingPlatform.Mode.OnTouch;
+        dp.warnTime = 0.5f;
+        dp.goneTime = 2.5f;
+    }
+
+    /// Blinks in and out on a timer, no matter where the player is.
+    static void Blink(string name, float x, float z, float w, float d, float top, float visible, float hidden, float offset, G g)
+    {
+        var p = Piece(name, x, z, top, g);
+        p.gameObject.isStatic = false;
+        AddBox(p.gameObject, w, 0.5f, d);
+        var visual = Spawn("block-moving-large", p, new Vector3(0, -0.5f, 0), new Vector3(w, 0.5f, d), 0f);
+        if (visual != null) SetStatic(visual, false);
+        var dp = p.gameObject.AddComponent<DisappearingPlatform>();
+        dp.mode = DisappearingPlatform.Mode.Timed;
+        dp.visibleTime = visible;
+        dp.hiddenTime = hidden;
+        dp.timeOffset = offset;
+        dp.warnTime = 0.45f;
+    }
+
+    static Transform Piece(string name, float x, float z, float top, G g)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(GroupFor(g), false);
+        go.transform.position = new Vector3(x, top, z);
+        go.layer = groundLayer;
+        go.isStatic = true;
+        return go.transform;
+    }
+
+    /// One BoxCollider for the whole piece, hanging down from the pivot (the walking surface).
+    static void AddBox(GameObject go, float w, float h, float d)
+    {
+        var box = go.AddComponent<BoxCollider>();
+        box.center = new Vector3(0, -h / 2f, 0);
+        box.size = new Vector3(w, h, d);
+    }
+
+    /// Collider that matches a placed model exactly (the holder's scale/rotation stretch it with the model).
+    static void FitBox(GameObject holder, string model)
+    {
+        Bounds b = ModelBounds(model);
+        var box = holder.AddComponent<BoxCollider>();
+        box.center = b.center;
+        box.size = b.size;
+    }
+
+    /// Fills a w x d area with copies of a model, tiles at most maxTile wide, height thick.
+    static void TileTop(Transform p, string model, float w, float d, float thick, float maxTile)
+    {
+        int nx = Mathf.Max(1, Mathf.CeilToInt(w / maxTile - 0.01f));
+        int nz = Mathf.Max(1, Mathf.CeilToInt(d / maxTile - 0.01f));
+        float tw = w / nx, td = d / nz;
+        for (int ix = 0; ix < nx; ix++)
+            for (int iz = 0; iz < nz; iz++)
+            {
+                float cx = -w / 2 + tw * (ix + 0.5f);
+                float cz = -d / 2 + td * (iz + 0.5f);
+                Spawn(model, p, new Vector3(cx, -thick, cz), new Vector3(tw, thick, td), 0f);
+            }
+    }
+
+    // ------------------------------------------------------------------ decoration
+
+    /// Tree standing on a platform. Gets a trunk collider so you can't walk through it.
+    static void Tree(string model, float x, float z, float baseY, float scale, float yaw)
+    {
+        var go = SpawnUniform(model, decorGroup, new Vector3(x, baseY, z), scale, yaw);
+        if (go == null) return;
+
+        float trunkR = (model == "tree" ? 0.2f : 0.16f) * scale;
+        float trunkH = (model == "tree" ? 0.85f : 0.6f) * scale;
+        var col = new GameObject(model + " trunk collider");
+        col.transform.SetParent(decorGroup, false);
+        col.transform.position = new Vector3(x, baseY + trunkH / 2f, z);
+        col.layer = groundLayer;
+        col.isStatic = true;
+        var cap = col.AddComponent<CapsuleCollider>();
+        cap.radius = trunkR;
+        cap.height = Mathf.Max(trunkH, trunkR * 2f);
+    }
+
+    /// Small decoration with no collider (grass, flowers, mushrooms, signs...).
+    static void Prop(string model, float x, float z, float baseY, float scale, float yaw)
+    {
+        SpawnUniform(model, decorGroup, new Vector3(x, baseY, z), scale, yaw);
+    }
+
+    /// Big tree growing from the forest floor far below the route (no collider).
+    static void FloorTree(string model, float x, float z, float scale, float yaw)
+    {
+        SpawnUniform(model, floorGroup, new Vector3(x, FloorY, z), scale, yaw);
+    }
+
+    static void FloorProp(string model, float x, float z, float scale, float yaw)
+    {
+        SpawnUniform(model, floorGroup, new Vector3(x, FloorY, z), scale, yaw);
+    }
+
+    static void ForestFloor(float minX, float maxX, float minZ, float maxZ)
+    {
+        float w = maxX - minX, d = maxZ - minZ;
+        var center = new Vector3((minX + maxX) / 2f, FloorY, (minZ + maxZ) / 2f);
+        Spawn("block-grass-low-large", floorGroup, center - new Vector3(0, 1f, 0), new Vector3(w, 1f, d), 0f);
+
+        var plane = new GameObject("DeathPlane");
+        plane.transform.SetParent(gameplayGroup, false);
+        plane.transform.position = new Vector3(center.x, DeathY, center.z);
+        var box = plane.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.size = new Vector3(w + 60f, 2f, d + 60f);
+        plane.AddComponent<DeathPlane>();
+    }
+
+    // ------------------------------------------------------------------ gameplay objects
+
+    static void PlayerStart(float x, float z, float top)
+    {
+        var spawn = new GameObject("SpawnPoint");
+        spawn.transform.SetParent(gameplayGroup, false);
+        spawn.transform.position = new Vector3(x, top + 1.1f, z);
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab);
+        if (prefab == null) { Debug.LogError("Forest builder: player prefab not found at " + PlayerPrefab); return; }
+        var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        player.transform.SetParent(gameplayGroup, true);
+        player.transform.SetPositionAndRotation(new Vector3(x, top + 1.1f, z), Quaternion.identity);
+    }
+
+    static void Shrine(string prefabPath, float x, float z, float top, float yaw)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        if (prefab == null) { Debug.LogError("Forest builder: shrine prefab not found at " + prefabPath); return; }
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        go.transform.SetParent(gameplayGroup, true);
+        go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+        go.transform.position = new Vector3(x, top, z);
+        SitOnGround(go, top);
+    }
+
+    /// Doorway made of earth posts with your Portal script inside it.
+    static void PortalGate(float x, float z, float top, float yaw, string nextScene)
+    {
+        var gate = new GameObject("Portal Gate");
+        gate.transform.SetParent(gameplayGroup, false);
+        gate.transform.SetPositionAndRotation(new Vector3(x, top, z), Quaternion.Euler(0, yaw, 0));
+
+        // frame
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var post = Spawn("block-grass-narrow", gate.transform, Vector3.zero, new Vector3(0.7f, 3.6f, 0.7f), 0f);
+            if (post != null)
+            {
+                post.transform.localPosition += new Vector3(side * 1.45f, 0, 0);
+                FitBox(post, "block-grass-narrow");
+            }
+        }
+        var lintel = Spawn("block-grass-long", gate.transform, Vector3.zero, new Vector3(3.9f, 0.6f, 0.9f), 0f);
+        if (lintel != null)
+        {
+            lintel.transform.localPosition += new Vector3(0, 3.6f, 0);
+            FitBox(lintel, "block-grass-long");
+        }
+
+        // the portal itself: same setup as the one in LV-ParkourTest (trigger cube + Portal)
+        var portal = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        portal.name = "Portal";
+        portal.transform.SetParent(gate.transform, false);
+        portal.transform.localPosition = new Vector3(0, 1.8f, 0);
+        portal.transform.localScale = new Vector3(2.2f, 3.6f, 0.25f);
+        portal.GetComponent<BoxCollider>().isTrigger = true;
+        if (portalMat != null) portal.GetComponent<MeshRenderer>().sharedMaterial = portalMat;
+        var script = portal.AddComponent<Portal>();
+        script.nextScene = nextScene;
+
+        var light = new GameObject("Portal Light").AddComponent<Light>();
+        light.transform.SetParent(gate.transform, false);
+        light.transform.localPosition = new Vector3(0, 1.8f, -1f);
+        light.type = LightType.Point;
+        light.color = new Color(0.45f, 1f, 0.75f);
+        light.range = 8f;
+        light.intensity = 3f;
+    }
+
+    // ------------------------------------------------------------------ model helpers
+
+    static GameObject Model(string name)
+    {
+        if (models.TryGetValue(name, out var m)) return m;
+        m = AssetDatabase.LoadAssetAtPath<GameObject>(ModelFolder + name + ".fbx");
+        if (m == null && !missing.Contains(name)) missing.Add(name);
+        models[name] = m;
+        return m;
+    }
+
+    /// Size of a model at scale 1, measured in the space of an untouched holder object.
+    static Bounds ModelBounds(string name)
+    {
+        if (modelBounds.TryGetValue(name, out var b)) return b;
+        var asset = Model(name);
+        b = new Bounds(Vector3.zero, Vector3.one);
+        if (asset != null)
+        {
+            var holder = new GameObject("tmp");
+            PrefabUtility.InstantiatePrefab(asset, holder.transform);
+            var rs = holder.GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                b = rs[0].bounds;
+                for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            }
+            Object.DestroyImmediate(holder);
+        }
+        modelBounds[name] = b;
+        return b;
+    }
+
+    /// Wraps a model in a holder object. The model keeps whatever import rotation it came with;
+    /// only the holder is moved, rotated and scaled.
+    static GameObject Holder(string name, Transform parent, out Bounds b)
+    {
+        b = default;
+        var asset = Model(name);
+        if (asset == null) return null;
+        b = ModelBounds(name);
+        var holder = new GameObject(name);
+        holder.transform.SetParent(parent, false);
+        PrefabUtility.InstantiatePrefab(asset, holder.transform);
+        return holder;
+    }
+
+    /// Places a model so the bottom-middle of its bounds sits at localBottom (in parent space) and its
+    /// bounds are exactly size (stretching the model to fit). yaw should be 0, 90, 180 or 270.
+    static GameObject Spawn(string name, Transform parent, Vector3 localBottom, Vector3 size, float yaw)
+    {
+        var go = Holder(name, parent, out Bounds b);
+        if (go == null) return null;
+
+        bool sideways = Mathf.Abs(Mathf.Repeat(yaw, 180f) - 90f) < 1f;
+        Vector3 scale = sideways
+            ? new Vector3(size.z / b.size.x, size.y / b.size.y, size.x / b.size.z)
+            : new Vector3(size.x / b.size.x, size.y / b.size.y, size.z / b.size.z);
+        Quaternion rot = Quaternion.Euler(0, yaw, 0);
+        go.transform.localScale = scale;
+        go.transform.localRotation = rot;
+        Vector3 offset = rot * Vector3.Scale(new Vector3(b.center.x, b.min.y, b.center.z), scale);
+        go.transform.localPosition = localBottom - offset;
+
+        SetLayer(go, groundLayer);
+        SetStatic(go, true);
+        return go;
+    }
+
+    /// Places a model at its natural proportions, scaled evenly, standing on worldBase.
+    static GameObject SpawnUniform(string name, Transform parent, Vector3 worldBase, float scale, float yaw)
+    {
+        var go = Holder(name, parent, out Bounds b);
+        if (go == null) return null;
+
+        Quaternion rot = Quaternion.Euler(0, yaw, 0);
+        go.transform.localScale = Vector3.one * scale;
+        go.transform.rotation = rot;
+        Vector3 offset = rot * (new Vector3(b.center.x, b.min.y, b.center.z) * scale);
+        go.transform.position = worldBase - offset;
+        SetStatic(go, true);
+        return go;
+    }
+
+    static void SitOnGround(GameObject go, float top)
+    {
+        var rs = go.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return;
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        go.transform.position += new Vector3(0, top - b.min.y, 0);
+    }
+
+    static void SetLayer(GameObject go, int layer)
+    {
+        foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+    }
+
+    static void SetStatic(GameObject go, bool on)
+    {
+        foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = on;
+    }
+
+    // ------------------------------------------------------------------ assets / settings
+
+    static Material MakePortalMaterial()
+    {
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(PortalMaterialPath);
+        if (existing != null) return existing;
+
+        Shader sh = Shader.Find("Universal Render Pipeline/Lit");
+        if (sh == null) sh = Shader.Find("Standard");
+        var m = new Material(sh);
+        Color c = new Color(0.35f, 1f, 0.7f);
+        m.SetColor("_BaseColor", c);
+        m.SetColor("_Color", c);
+        m.EnableKeyword("_EMISSION");
+        m.SetColor("_EmissionColor", c * 2.2f);
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        AssetDatabase.CreateAsset(m, PortalMaterialPath);
+        return m;
+    }
+
+    static void AddToBuildSettings(List<string> paths)
+    {
+        var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        foreach (var p in paths)
+        {
+            if (scenes.Exists(s => s.path == p)) continue;
+            scenes.Add(new EditorBuildSettingsScene(p, true));
+        }
+        EditorBuildSettings.scenes = scenes.ToArray();
+    }
+
+    static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        string parent = Path.GetDirectoryName(path).Replace("\\", "/");
+        string leaf = Path.GetFileName(path);
+        if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, leaf);
+    }
+}
+#endif
