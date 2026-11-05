@@ -1,10 +1,8 @@
 //Written By Dylan Meyer 10/6/2026
-using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using System;
-using Unity.VisualScripting;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
@@ -91,6 +89,15 @@ public class PlayerMovement : MonoBehaviour
             if (abilities[i].GetType() == type) return true;
         return false;
     }
+
+    void Start()
+    {
+        foreach(AbilityType type in AbilityProgress.Unlocked)
+        {
+            Unlock(AbilityFactory.Create(type));
+        }
+    }
+
 
     // Awake is called when the script instance is being loaded
     private void Awake()
