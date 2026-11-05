@@ -1,3 +1,4 @@
+//Written by Dylan Meyer 10/20/2026
 using UnityEngine;
 /// <summary>
 /// Everything an ability is allowed to hook into on the player

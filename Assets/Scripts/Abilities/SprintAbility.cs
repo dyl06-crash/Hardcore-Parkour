@@ -1,3 +1,4 @@
+//Written by Dylan Meyer 10/20/2026
 using UnityEngine;
 
 public class SprintAbility : AbilityBase

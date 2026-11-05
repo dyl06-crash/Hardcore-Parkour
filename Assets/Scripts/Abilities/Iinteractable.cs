@@ -1,3 +1,4 @@
+//Written by Dylan Meyer 10/20/2026
 using UnityEngine;
 /// <summary>
 /// Anything the player can look at and press the interact key on

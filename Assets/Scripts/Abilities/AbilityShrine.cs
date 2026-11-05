@@ -6,8 +6,6 @@ using UnityEngine;
 
 public class AbilityShrine : MonoBehaviour, IInteractable
 {
-    public enum AbilityType { Sprint, DoubleJump, Dash}
-
     public AbilityType ability;
     public bool disableAfterUse = true;
 
@@ -16,25 +14,26 @@ public class AbilityShrine : MonoBehaviour, IInteractable
     public string Prompt => $"Press E to unlock {ability}";
     public bool canInteract => !used;
 
+    void Start()
+    {
+        //Already collected earlier (this level or a previous one): don't offer it again
+        if (AbilityProgress.Has(ability))
+        {
+            used = true;
+            if (disableAfterUse) gameObject.SetActive(false);
+        }
+    }
+
     public void Interact(PlayerMovement player)
     {
         if (used) return;
 
         //Unlock returns false if the player already has the ability
-        if (!player.Unlock(Create(ability))) return;
+        if (!player.Unlock(AbilityFactory.Create(ability))) return;
+
+        AbilityProgress.Add(ability); //Remebered for later levels
 
         used = true;
         if (disableAfterUse) gameObject.SetActive(false);
-    }
-
-    static IAbility Create(AbilityType type)
-    {
-        switch (type)
-        {
-            case AbilityType.Sprint: return new SprintAbility();
-            case AbilityType.DoubleJump: return new DoubleJumpAbility();
-            case AbilityType.Dash: return new DashAbility();
-            default: return null;
-        }
     }
 }

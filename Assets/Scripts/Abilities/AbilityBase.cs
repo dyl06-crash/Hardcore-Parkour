@@ -1,3 +1,4 @@
+//Written by Dylan Meyer 10/20/2026
 using UnityEngine;
 /// <summary>
 /// Does nothing defaults for every hook, so each ability only overrides what it needs
