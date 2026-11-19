@@ -1,16 +1,13 @@
 using UnityEngine;
 
-/// <summary>
-/// The list of levels plus each level's best (fastest) time.
-/// Best times are saved in PlayerPrefs, so they survive quitting the game.
-/// </summary>
+// Level list + saved best times (PlayerPrefs). Static so any script can use it.
 public static class BestTimes
 {
-    /// <summary> One level: the scene file name and the name shown on the button. </summary>
+    // One level: scene file name + button name
     public struct LevelInfo
     {
-        public string sceneName;
-        public string displayName;
+        public string sceneName;    // must match the scene file name
+        public string displayName;  // shown on the button
 
         public LevelInfo(string sceneName, string displayName)
         {
@@ -19,17 +16,20 @@ public static class BestTimes
         }
     }
 
-    /// <summary> Levels shown in Level Select. Add new levels here (they must also be in Build Profiles). </summary>
+    // Levels in Level Select (add new ones here + in Build Profiles)
     public static readonly LevelInfo[] Levels =
     {
+        new LevelInfo("Ice_1", "Ice 1"),
+        new LevelInfo("Ice_2", "Ice 2"),
+        new LevelInfo("Ice_3", "Ice 3"),
         new LevelInfo("Forest_1", "Forest 1"),
         new LevelInfo("Forest_2", "Forest 2"),
         new LevelInfo("Forest_3", "Forest 3"),
     };
 
-    const string KeyPrefix = "BestTime_";
+    const string KeyPrefix = "BestTime_";   // save key = "BestTime_" + scene name
 
-    /// <summary> True if this scene is one of our timed levels. </summary>
+    // Is this scene a timed level?
     public static bool IsLevel(string sceneName)
     {
         foreach (LevelInfo level in Levels)
@@ -37,14 +37,14 @@ public static class BestTimes
         return false;
     }
 
-    /// <summary> Gets the saved best time. Returns false if the level has never been finished. </summary>
+    // Gets the saved best; false if never finished (-1 = nothing saved)
     public static bool TryGet(string sceneName, out float seconds)
     {
         seconds = PlayerPrefs.GetFloat(KeyPrefix + sceneName, -1f);
         return seconds > 0f;
     }
 
-    /// <summary> Saves the time if it beats the old best. Returns true if it was a new best. </summary>
+    // Saves the time only if it beats the old best; true = new record
     public static bool Submit(string sceneName, float seconds)
     {
         if (TryGet(sceneName, out float best) && best <= seconds) return false;
@@ -54,7 +54,7 @@ public static class BestTimes
         return true;
     }
 
-    /// <summary> Deletes every saved best time. </summary>
+    // Wipes all best times (Tools > Clear Best Times)
     public static void ClearAll()
     {
         foreach (LevelInfo level in Levels)
@@ -62,7 +62,7 @@ public static class BestTimes
         PlayerPrefs.Save();
     }
 
-    /// <summary> 83.456 seconds becomes "1:23.45". </summary>
+    // 83.456 seconds -> "1:23.45"
     public static string Format(float seconds)
     {
         int hundredths = (int)(seconds * 100f);   // whole time in 1/100ths of a second

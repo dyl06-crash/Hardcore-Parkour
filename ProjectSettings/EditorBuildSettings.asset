@@ -23,6 +23,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Forest/Forest_3.unity
     guid: 7377093a031e5a94db90100117935209
+  - enabled: 1
+    path: Assets/Scenes/Ice/Ice_1.unity
+    guid: 7554abc0a8805994c8b96ce6a85b6896
+  - enabled: 1
+    path: Assets/Scenes/Ice/Ice_2.unity
+    guid: 831a07e9e3423d0418cff2d2eea2a240
+  - enabled: 1
+    path: Assets/Scenes/Ice/Ice_3.unity
+    guid: 19bb5a22dc373664eae4e6dad277283c
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: ff4fec46609521e409754857306fb5dd, type: 2}

@@ -4,30 +4,24 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Esc opens the pause menu (Resume / Level Select). Level Select lists Forest 1-3
-/// with each level's best time next to its button.
-/// Created automatically by GameUI, so it doesn't need to be added to scenes.
-/// </summary>
+// Esc menu: Resume + Level Select (with best times). Added by GameUI.
 public class PauseMenu : MonoBehaviour
 {
     public static bool IsPaused { get; private set; }
 
     GameObject root;        // dark background + both panels
     GameObject mainPanel;   // Resume / Level Select
-    GameObject levelPanel;  // Forest 1 / 2 / 3
+    GameObject levelPanel;  // Ice 1-3 / Forest 1-3
 
-    // Best-time text next to each level button, so we can refresh it when the panel opens
-    readonly List<TextMeshProUGUI> bestTexts = new List<TextMeshProUGUI>();
+    readonly List<TextMeshProUGUI> bestTexts = new List<TextMeshProUGUI>();   // "Best:" labels
+    readonly List<Behaviour> playerScripts = new List<Behaviour>();          // scripts we turned off
+    bool turnPlayerBackOn;                                                   // resume waiting for LateUpdate
 
-    // Player scripts we switch off while paused so the player can't move or look around
-    readonly List<Behaviour> playerScripts = new List<Behaviour>();
-    bool turnPlayerBackOn;
-
-    // Resets the static if "Enter Play Mode Options" has domain reload turned off
+    // Clears the static each Play (our project skips domain reload)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => IsPaused = false;
 
+    // Builds all panels and buttons (called by GameUI)
     public void Init(Transform canvas)
     {
         // Full-screen dark overlay
@@ -35,7 +29,7 @@ public class PauseMenu : MonoBehaviour
         GameUI.Stretch(overlay.rectTransform);
         root = overlay.gameObject;
 
-        // --- Main pause panel ---
+        // Main panel: title + Resume + Level Select
         mainPanel = GameUI.CreatePanel("Main Panel", root.transform, Vector2.zero, new Vector2(520, 420),
                                        GameUI.PanelColor).gameObject;
         GameUI.CreateText("Title", mainPanel.transform, "PAUSED", 64, new Vector2(0, 135), new Vector2(480, 90),
@@ -44,27 +38,28 @@ public class PauseMenu : MonoBehaviour
         GameUI.CreateButton("Level Select", mainPanel.transform, "Level Select", new Vector2(0, -95),
                             new Vector2(360, 80), ShowLevelSelect);
 
-        // --- Level select panel ---
-        levelPanel = GameUI.CreatePanel("Level Select Panel", root.transform, Vector2.zero, new Vector2(760, 580),
+        // Level select panel
+        levelPanel = GameUI.CreatePanel("Level Select Panel", root.transform, Vector2.zero, new Vector2(760, 740),
                                         GameUI.PanelColor).gameObject;
-        GameUI.CreateText("Title", levelPanel.transform, "LEVEL SELECT", 60, new Vector2(0, 215), new Vector2(700, 90),
+        GameUI.CreateText("Title", levelPanel.transform, "LEVEL SELECT", 60, new Vector2(0, 305), new Vector2(700, 90),
                           TextAlignmentOptions.Center);
 
+        // One row per level: button on the left, best time on the right
         for (int i = 0; i < BestTimes.Levels.Length; i++)
         {
             BestTimes.LevelInfo level = BestTimes.Levels[i];
-            float y = 95 - i * 110;
+            float y = 210 - i * 78;   // each row 78px lower
 
             GameUI.CreateButton(level.displayName, levelPanel.transform, level.displayName,
-                                new Vector2(-140, y), new Vector2(320, 80), () => LoadLevel(level.sceneName));
+                                new Vector2(-140, y), new Vector2(320, 62), () => LoadLevel(level.sceneName));
 
-            bestTexts.Add(GameUI.CreateText("Best Time", levelPanel.transform, "", 34, new Vector2(185, y),
-                                            new Vector2(300, 80), TextAlignmentOptions.MidlineLeft));
+            bestTexts.Add(GameUI.CreateText("Best Time", levelPanel.transform, "", 32, new Vector2(185, y),
+                                            new Vector2(300, 62), TextAlignmentOptions.MidlineLeft));
         }
 
-        GameUI.CreateButton("Back", levelPanel.transform, "Back", new Vector2(0, -235), new Vector2(240, 64), ShowMain);
+        GameUI.CreateButton("Back", levelPanel.transform, "Back", new Vector2(0, -300), new Vector2(240, 60), ShowMain);
 
-        root.SetActive(false);
+        root.SetActive(false);   // hidden until Esc
     }
 
     void Update()
@@ -78,25 +73,24 @@ public class PauseMenu : MonoBehaviour
 
     void LateUpdate()
     {
-        // Turn the player back on at the END of the frame. If we did it right away, the camera
-        // script would still see this frame's Esc press / click and unlock the mouse again.
+        // Turn the player back on at the end of the frame so the camera doesn't catch this Esc press
         if (!turnPlayerBackOn) return;
         turnPlayerBackOn = false;
 
         foreach (Behaviour script in playerScripts)
             if (script != null) script.enabled = true;
 
-        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.lockState = CursorLockMode.Locked;   // lock + hide mouse for gameplay
         Cursor.visible = false;
     }
 
+    // Freeze the game and open the menu
     public void Pause()
     {
         IsPaused = true;
         Time.timeScale = 0f; // freezes physics, the stopwatch and anything using Time.deltaTime
 
-        // Stop movement, mouse look and interacting.
-        // (If a resume is still waiting to happen, the scripts are already off and in the list.)
+        // Turn off movement, mouse look and interacting
         if (!turnPlayerBackOn)
         {
             playerScripts.Clear();
@@ -106,13 +100,14 @@ public class PauseMenu : MonoBehaviour
         }
         turnPlayerBackOn = false;
 
-        Cursor.lockState = CursorLockMode.None;
+        Cursor.lockState = CursorLockMode.None;   // free the mouse for clicking
         Cursor.visible = true;
 
         root.SetActive(true);
         ShowMain();
     }
 
+    // Turns a script off and remembers it (skips ones already off)
     void AddPlayerScript(Behaviour script)
     {
         if (script == null || !script.enabled) return;
@@ -120,6 +115,7 @@ public class PauseMenu : MonoBehaviour
         playerScripts.Add(script);
     }
 
+    // Unfreeze and close the menu
     public void Resume()
     {
         IsPaused = false;
@@ -136,7 +132,7 @@ public class PauseMenu : MonoBehaviour
 
     void ShowLevelSelect()
     {
-        // Refresh the best times every time the panel opens
+        // Refresh best times each time the panel opens
         for (int i = 0; i < BestTimes.Levels.Length; i++)
         {
             bestTexts[i].text = BestTimes.TryGet(BestTimes.Levels[i].sceneName, out float best)
@@ -157,7 +153,7 @@ public class PauseMenu : MonoBehaviour
 
     void OnDestroy()
     {
-        // Never leave the game frozen if this menu gets destroyed while paused
+        // Never leave the game frozen if the menu is destroyed while paused
         if (IsPaused)
         {
             IsPaused = false;

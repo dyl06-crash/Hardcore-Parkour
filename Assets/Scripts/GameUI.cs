@@ -6,21 +6,17 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Builds the in-game UI (pause menu + stopwatch) by code every time a scene with a player loads,
-/// so nobody has to add anything to the level scenes by hand.
-/// Also has small helper functions for making text, panels and buttons.
-/// </summary>
+// Builds the pause menu + stopwatch in code whenever a level loads, plus UI helper methods.
 public static class GameUI
 {
-    // Colors used by the menus
+    // Menu colors (r, g, b, alpha)
     public static readonly Color Overlay = new Color(0f, 0f, 0f, 0.6f);
     public static readonly Color PanelColor = new Color(0.07f, 0.1f, 0.08f, 0.95f);
     public static readonly Color ButtonColor = new Color(0.18f, 0.45f, 0.28f);
     public static readonly Color ButtonHover = new Color(0.25f, 0.6f, 0.38f);
     public static readonly Color ButtonPressed = new Color(0.12f, 0.3f, 0.19f);
 
-    // Runs once when the game starts, before the first scene loads
+    // Runs at game start: listen for scene loads
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Hook()
     {
@@ -28,15 +24,29 @@ public static class GameUI
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
+    // Builds UI for the scene you pressed Play in (sceneLoaded doesn't fire for it in our project)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void BuildForStartingScene()
+    {
+        TryBuild(SceneManager.GetActiveScene());
+    }
+
+    // Runs every time a new level loads (portal, level select)
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode != LoadSceneMode.Single) return;
+        TryBuild(scene);
+    }
+
+    static void TryBuild(Scene scene)
+    {
         if (Object.FindAnyObjectByType<PlayerMovement>() == null) return; // no player = not a playable scene
         if (Object.FindAnyObjectByType<PauseMenu>() != null) return;      // already built
 
         Build(scene.name);
     }
 
+    // Creates the canvas, event system, stopwatch and pause menu
     static void Build(string sceneName)
     {
         // Canvas that scales with the screen (designed at 1920x1080)
@@ -50,14 +60,14 @@ public static class GameUI
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
 
-        // Buttons need an EventSystem to be clickable. We use the new Input System's UI module.
+        // Buttons need an EventSystem to be clickable (new Input System version)
         if (Object.FindAnyObjectByType<EventSystem>() == null)
         {
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
         }
 
-        // Stopwatch only on real levels (Forest 1-3), pause menu everywhere there is a player
+        // Stopwatch only on real levels, pause menu everywhere there's a player
         if (BestTimes.IsLevel(sceneName))
             canvasGO.AddComponent<LevelStopwatch>().Init(canvasGO.transform, sceneName);
 
@@ -66,7 +76,7 @@ public static class GameUI
 
     // ---------- Helpers ----------
 
-    /// <summary> Empty UI object placed relative to the center of its parent. </summary>
+    // Empty UI object, positioned from the center of its parent
     public static RectTransform CreateRect(string name, Transform parent, Vector2 position, Vector2 size)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -77,7 +87,7 @@ public static class GameUI
         return rect;
     }
 
-    /// <summary> Makes a UI object stretch to fill its whole parent. </summary>
+    // Makes a UI object fill its whole parent
     public static void Stretch(RectTransform rect)
     {
         rect.anchorMin = Vector2.zero;
@@ -86,6 +96,7 @@ public static class GameUI
         rect.offsetMax = Vector2.zero;
     }
 
+    // Plain colored box
     public static Image CreatePanel(string name, Transform parent, Vector2 position, Vector2 size, Color color)
     {
         var image = CreateRect(name, parent, position, size).gameObject.AddComponent<Image>();
@@ -93,6 +104,7 @@ public static class GameUI
         return image;
     }
 
+    // White TextMeshPro text
     public static TextMeshProUGUI CreateText(string name, Transform parent, string text, float fontSize,
                                              Vector2 position, Vector2 size, TextAlignmentOptions alignment)
     {
@@ -105,6 +117,7 @@ public static class GameUI
         return tmp;
     }
 
+    // Green button with a label; onClick runs when it's pressed
     public static Button CreateButton(string name, Transform parent, string label,
                                       Vector2 position, Vector2 size, UnityAction onClick)
     {
