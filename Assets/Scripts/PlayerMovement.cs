@@ -38,7 +38,7 @@ public class PlayerMovement : MonoBehaviour
     Vector3 moveDirection;
     Vector3 horizontalVelocity;
     float verticalVelocity;
-    float currentSpeed; //the speed we are aiming for; locked inat takoff while airbone
+    float currentSpeed; //the speed we are aiming for; locked in at takoff while airbone
 
     CharacterController controller;
 
