@@ -17,7 +17,7 @@ public class DashAbility : AbilityBase
 
     public override void OnUnlock(PlayerMovement p)
     {
-        dashAction = new InputAction("Dash", InputActionType.Button, "<Keyboard>/leftCtrl");
+        dashAction = new InputAction("Dash", InputActionType.Button, "<Keyboard>/q");
         dashAction.Enable();
     }
 
