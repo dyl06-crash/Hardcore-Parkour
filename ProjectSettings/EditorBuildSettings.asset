@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/ResetScene.unity
-    guid: acbd22d689b20b64e9d28b36c9bdf444
+    path: Assets/Scenes/MainMenu.unity
+    guid: b9c3118ab834cde4a84d73a300ad7525
   - enabled: 1
     path: Assets/Scenes/LV-ParkourTest.unity
     guid: f86c2d7b383c04c4d873df2ffdf96171

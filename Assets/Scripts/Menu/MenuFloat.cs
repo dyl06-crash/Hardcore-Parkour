@@ -1,0 +1,31 @@
+// Bobbing / spinning for main menu scenery
+using UnityEngine;
+
+/// <summary>
+/// Makes an object float up and down and (optionally) spin. Used on the floating islands, coins and stars
+/// in the main menu. Don't mark the object Static, or it can't move.
+/// </summary>
+public class MenuFloat : MonoBehaviour
+{
+    public float bobHeight = 0.2f;
+    public float bobSpeed = 0.6f;
+    [Tooltip("Shifts the bob so neighbouring objects don't move in sync")]
+    public float phase;
+    [Tooltip("Degrees per second around the world up axis")]
+    public float spinSpeed;
+
+    Vector3 home;
+
+    void Start()
+    {
+        home = transform.localPosition;
+    }
+
+    void Update()
+    {
+        float t = Time.time * bobSpeed + phase;
+        transform.localPosition = home + Vector3.up * (Mathf.Sin(t) * bobHeight);
+
+        if (spinSpeed != 0f) transform.Rotate(0f, spinSpeed * Time.deltaTime, 0f, Space.World);
+    }
+}
