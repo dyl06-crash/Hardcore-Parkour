@@ -1,366 +1,396 @@
 #if UNITY_EDITOR
 using UnityEngine;
 
-// Layouts for the three Icy Kingdom levels. Distances are in metres, edge to edge.
-// Every jump was checked against PlayerMovement (jumpForce 8, gravity -20, walk 7, sprint 12).
-// Sprint is required: every gap is wider than a walking jump (~5.2 m flat).
-//   easy routes ~60% of a full sprint jump, main route ~70%, hard routes ~90% (keep sprinting, no slowing down)
-// Each level: Sprint shrine at the start, 3 checkpoints, two forks with an easy and a hard way round.
+// Layouts for the three Icy Kingdom levels (World 1). Built by IceLevelBuilder.cs.
+//
+// Numbers: x = left/right, z = forward, "top" = height of the walking surface. All in metres.
+// The player always heads roughly toward +z. Gaps in the comments are edge to edge.
+//
+// Jump limits, worked out from PlayerMovement (jumpForce 8, gravity -20, walk 7, sprint 12):
+//   a jump lasts 0.8 s and goes 1.6 m high
+//   walking jump ~5.6 m across, sprinting jump ~9.6 m across (flat)
+//   jumping UP 0.5 m: sprint ~8.8 m     UP 1.2 m: sprint ~7.2 m     DOWN 1.5 m: sprint ~11.5 m
+// No double jump is needed anywhere in this world.
+//
+// Every level has the same shape:
+//   Start (Sprint Shrine) -> shared section -> FORK 1 (checkpoint) -> three routes -> MERGE (checkpoint)
+//   -> shared climb -> FORK 2 (checkpoint) -> three routes -> portal
+// The three routes at each fork:
+//   FAST route (red sign)    straight ahead, the shortest line, big jumps on pillars and thin ice
+//   MAIN route (yellow sign) swings out to the right, medium jumps, about 30% longer than fast
+//   SAFE route (blue sign)   swings out to the left, bridges and small jumps, about 50-60% longer than fast
+// Ice_1 only has FAST and SAFE, to keep the first level simple.
+//
+// Difficulty goes up each level (biggest flat gap as a share of a full sprint jump):
+//            safe        main        fast
+//   Ice_1    ~50%        -           ~73%
+//   Ice_2    ~52%        ~65%        ~80%
+//   Ice_3    ~57%        ~70%        ~85%
 public static partial class IceLevelBuilder
 {
-    // Ice_1 - Frozen Steps: learn Sprint and ice, two forks (easy / main / hard)
+    // ======================================================================================
+    // Ice_1 - Frozen Fjord: learn to sprint-jump and slide on ice. Two routes per fork.
+    // Fast: ~5.6 s per fork. Safe: ~9 s per fork (at full sprint).
+    // ======================================================================================
     static string BuildIce1()
     {
-        BeginScene("Level_Ice_1_FrozenSteps", "AllSkyFree/Overcast Low/AllSky_Overcast4_Low.mat", new Color(0.8f, 0.86f, 0.92f));
+        BeginScene("Level_Ice_1_FrozenFjord", "AllSkyFree/Overcast Low/AllSky_Overcast4_Low.mat", new Color(0.8f, 0.86f, 0.92f));
 
-        // Main route
-        Island("Start", 0f, 0f, 14f, 14f, 0f, 4f, G.Main);
-        Island("Step1", 0f, 15.28f, 5f, 5f, 0.5f, 3f, G.Main);
-        Island("Step2", 2f, 26.63f, 5f, 5f, 0.5f, 3f, G.Main);
-        Island("Step3", 0f, 37.91f, 6f, 6f, 1f, 3f, G.Main);
-        Island("SprintPad", 0f, 51.26f, 8f, 8f, 1f, 3f, G.Main);
-        Ice("FirstIce", 0f, 62.26f, 7f, 14f, 1f, 2.5f, G.Main);
-        Island("IceExit", 0f, 72.76f, 10f, 7f, 1f, 3f, G.Main);
-        Island("Ridge1", 13.28f, 72.76f, 5f, 5f, 1.5f, 3f, G.Main);
-        Island("Ridge2", 24.06f, 71.26f, 5f, 5f, 2f, 3f, G.Main);
-        Island("Fork1", 37.91f, 72.76f, 10f, 12f, 2f, 3f, G.Main);
-        Island("M1a", 51.26f, 72.76f, 4f, 4f, 2f, 3f, G.Main);
-        Island("M1b", 61.04f, 74.26f, 4f, 4f, 2.5f, 3f, G.Main);
-        Ice("M1Ice", 76.37f, 72.76f, 13f, 6f, 2f, 2.5f, G.Main);
-        Island("M1IceExit", 85.37f, 72.76f, 5f, 6f, 2f, 3f, G.Main);
-        Island("M1c", 95.65f, 72.76f, 4f, 4f, 2.5f, 3f, G.Main);
-        Island("M1d", 106f, 74.76f, 4f, 4f, 2.5f, 3f, G.Main);
-        Island("Merge1", 120.35f, 72.76f, 12f, 12f, 2.5f, 3f, G.Main);
-        Ice("Glide", 120.35f, 89.76f, 6f, 22f, 2.5f, 2.5f, G.Main);
-        Island("GlideEnd", 120.35f, 103.76f, 9f, 6f, 2.5f, 3f, G.Main);
-        Ledge("Climb1", 118.35f, 113.32f, 5f, 3f, 3.5f, G.Main);
-        Ledge("Climb2", 121.35f, 121.38f, 5f, 3f, 4.5f, G.Main);
-        Ledge("Climb3", 118.35f, 129.44f, 5f, 3f, 5.5f, G.Main);
-        Cliff("HighRidge", 120.35f, 140.5f, 12f, 9f, 6.5f, 14f, G.Main);
-        Island("S2a", 120.35f, 154.26f, 4f, 4f, 5.5f, 3f, G.Main);
-        Ice("S2Ice", 120.35f, 168.61f, 5f, 12f, 5.5f, 2.5f, G.Main);
-        Island("S2b", 120.35f, 182.16f, 4f, 4f, 5.5f, 3f, G.Main);
-        Island("S2c", 122.35f, 191.94f, 4f, 4f, 6f, 3f, G.Main);
-        Island("PortalIsland", 120.35f, 206.29f, 12f, 12f, 6f, 3f, G.Main);
+        // ---------------- Opening: short hops, then a gap you can only clear by sprinting
+        Mesa("Start", 0f, 0f, 14f, 14f, 0f, G.Shared);
+        Mesa("Hop1", 0f, 14f, 6f, 6f, 0f, G.Shared);              // gap 4
+        Mesa("Hop2", 1f, 25f, 6f, 6f, 0.5f, G.Shared);            // gap 5, up 0.5
+        Mesa("SprintRun", 0f, 52f, 8f, 36f, 0.5f, G.Shared);      // gap 6: too far to walk, easy when sprinting
+        IcePatch("FirstIce", 0f, 57f, 8f, 14f, 0.5f, G.Shared);   // first taste of ice, with walls so you can't slide off
+        Wall("FirstIce Wall L", -3.5f, 57f, 1f, 14f, 1.9f);
+        Wall("FirstIce Wall R", 3.5f, 57f, 1f, 14f, 1.9f);
+        Mesa("Fork1", 0f, 83f, 14f, 14f, 0.5f, G.Shared);         // gap 6 (6 m of snow after the ice to get your grip back)
 
-        // Easy route (longer, walking-size jumps)
-        Island("E1Turn", 44.91f, 96.76f, 7f, 7f, 2.5f, 3f, G.Easy);
-        Island("E1_1_1", 41.77f, 86.01f, 3.6f, 3.6f, 2.25f, 3f, G.Easy);
-        Island("E1Bend", 98.35f, 98.76f, 7f, 7f, 2.5f, 3f, G.Easy);
-        Island("E1_2_1", 56.35f, 97.19f, 4.5f, 4.5f, 2.5f, 3f, G.Easy);
-        Island("E1_2_2", 66.54f, 97.57f, 4.5f, 4.5f, 2.5f, 3f, G.Easy);
-        Island("E1_2_3", 76.72f, 97.95f, 4.5f, 4.5f, 2.5f, 3f, G.Easy);
-        Island("E1_2_4", 86.91f, 98.33f, 4.5f, 4.5f, 2.5f, 3f, G.Easy);
-        Island("E1_3_1", 108.23f, 87.09f, 6.75f, 6.75f, 2.5f, 3f, G.Easy);
-        Island("E2Turn", 94.35f, 145.5f, 7f, 7f, 6f, 3f, G.Easy);
-        Island("E2_1_1", 106.1f, 143.24f, 4.95f, 4.95f, 6.25f, 3f, G.Easy);
-        Island("E2Top", 96.35f, 206.29f, 7f, 7f, 6f, 3f, G.Easy);
-        Island("E2_2_1", 94.76f, 157.87f, 6.3f, 6.3f, 6f, 3f, G.Easy);
-        Island("E2_2_2", 95.15f, 169.89f, 6.3f, 6.3f, 6f, 3f, G.Easy);
-        Island("E2_2_3", 95.55f, 181.9f, 6.3f, 6.3f, 6f, 3f, G.Easy);
-        Island("E2_2_4", 95.94f, 193.92f, 6.3f, 6.3f, 6f, 3f, G.Easy);
-        Island("E2_3_1", 107.1f, 206.29f, 3.15f, 3.15f, 6f, 3f, G.Easy);
+        // ---------------- Fork 1 FAST: straight ahead over five pillars (gaps 7 = 73%)
+        Pillar("Fast1_Pillar1", 0f, 98.3f, 2.6f, 0.5f, G.Hard);   // gap 7
+        Pillar("Fast1_Pillar2", 1f, 107.9f, 2.6f, 0.5f, G.Hard);  // gap 7
+        Pillar("Fast1_Pillar3", -1f, 117.5f, 2.6f, 0.5f, G.Hard); // gap 7
+        Pillar("Fast1_Pillar4", 0.5f, 127.1f, 2.6f, 0.5f, G.Hard);// gap 7
+        Pillar("Fast1_Pillar5", 0f, 136.7f, 2.6f, 0.5f, G.Hard);  // gap 7, then gap 5 up 0.5 to Merge1
 
-        // Hard route (sprint jumps near the limit)
-        Pillar("H1Low", 45.91f, 46.76f, 2f, 2f, 10f, G.Hard);
-        Pillar("H1_1_1", 42.69f, 57.23f, 2.52f, 2f, 10f, G.Hard);
-        ThinIce("H1Mid", 85.13f, 51.76f, 3f, 3f, 2.5f, G.Hard);
-        Pillar("H1_2_1", 55.73f, 48.01f, 1.44f, 2.12f, 10f, G.Hard);
-        Pillar("H1_2_2", 65.27f, 49.23f, 1.44f, 2.25f, 10f, G.Hard);
-        Pillar("H1_2_3", 74.81f, 50.44f, 1.44f, 2.38f, 10f, G.Hard);
-        Pillar("H1_3_1", 95.32f, 57.84f, 2.34f, 2.5f, 10f, G.Hard);
-        Pillar("H1_3_2", 105.14f, 63.69f, 2.34f, 2.5f, 10f, G.Hard);
-        ThinIce("H2Low", 146.35f, 148.5f, 3f, 3f, 6f, G.Hard);
-        Pillar("H2_1_1", 135.62f, 145.2f, 1.98f, 6.25f, 10f, G.Hard);
-        ThinIce("H2Far", 146.35f, 199.29f, 3f, 3f, 6f, G.Hard);
-        Pillar("H2_2_1", 146.35f, 159.07f, 1.62f, 6f, 10f, G.Hard);
-        Pillar("H2_2_2", 146.35f, 168.95f, 1.62f, 6f, 10f, G.Hard);
-        Pillar("H2_2_3", 146.35f, 178.84f, 1.62f, 6f, 10f, G.Hard);
-        Pillar("H2_2_4", 146.35f, 188.72f, 1.62f, 6f, 10f, G.Hard);
-        Pillar("H2_3_1", 135.6f, 202.18f, 1.98f, 6f, 10f, G.Hard);
+        // ---------------- Fork 1 SAFE: out to the right on a bridge, small hops, bridge back in
+        Bridge("Safe1_Bridge1", 7f, 83f, 18f, 83f, 0.5f, 3f, G.Easy);
+        Mesa("Safe1_A", 22f, 83f, 8f, 8f, 0.5f, G.Easy);
+        Mesa("Safe1_B", 22f, 95f, 7f, 7f, 0.5f, G.Easy);          // gap 4.5
+        Mesa("Safe1_C", 22f, 107f, 7f, 7f, 0.75f, G.Easy);        // gap 5, up 0.25
+        Bridge("Safe1_Bridge2", 22f, 110.5f, 22f, 130f, 0.75f, 3f, G.Easy);
+        Mesa("Safe1_D", 22f, 134f, 8f, 8f, 0.75f, G.Easy);
+        Mesa("Safe1_E", 22f, 146f, 8f, 7f, 1f, G.Easy);           // gap 4.5, up 0.25
+        Bridge("Safe1_Bridge3", 18f, 146f, 7f, 146f, 1f, 3f, G.Easy);
 
-        // Snowbanks (walls)
-        Wall("FirstIce_leftWall", -4f, 62.26f, 1f, 14f, 3f, 4f);
-        Wall("FirstIce_rightWall", 4f, 62.26f, 1f, 14f, 3f, 4f);
-        Wall("M1Ice_leftWall", 76.37f, 76.26f, 13f, 1f, 4f, 4f);
-        Wall("M1Ice_rightWall", 76.37f, 69.26f, 13f, 1f, 4f, 4f);
-        Wall("Glide_leftWall", 116.85f, 89.76f, 1f, 22f, 4.5f, 4f);
-        Wall("Glide_rightWall", 123.85f, 89.76f, 1f, 22f, 4.5f, 4f);
+        // ---------------- Merge 1, then a ramp and a ledge climb up the ice wall
+        Mesa("Merge1", 0f, 150f, 14f, 14f, 1f, G.Shared);
+        Ramp("ClimbRamp", 0f, 157f, 1f, 0f, 167f, 4f, 5f, false, false, G.Shared);
+        Mesa("UpperShelf", 0f, 175f, 10f, 16f, 4f, G.Shared);
+        Mesa("IceWall", 0f, 195f, 14f, 12f, 8.8f, G.Shared);      // the cliff you climb; its top is Fork 2
+        Ledge("Climb1", -4.5f, 187.5f, 3f, 3f, 5.2f, G.Shared);   // gap 3, up 1.2 (ledges stick out of the wall face)
+        Ledge("Climb2", 0f, 187.5f, 3f, 3f, 6.4f, G.Shared);      // gap 1.5, up 1.2
+        Ledge("Climb3", 4.5f, 187.5f, 3f, 3f, 7.6f, G.Shared);    // gap 1.5, up 1.2, then up 1.2 onto the top
 
-        // Gameplay
-        PlayerStart(0f, -4f, 0.0f);
-        Shrine(SprintShrinePrefab, -4f, 2f, 0.0f, 180f);
-        CheckpointAt(37.910000000000004f, 72.76f, 2.0f);
-        CheckpointAt(120.35f, 72.76f, 2.5f);
-        CheckpointAt(120.35f, 140.5f, 6.5f);
-        PortalGate(120.35f, 209.29f, 6.0f, 0f, "Ice_2");
+        // ---------------- Fork 2 FAST: pillars, then a crevasse with a thin-ice bridge (jump it or sprint over)
+        Pillar("Fast2_Pillar1", 0f, 209.3f, 2.6f, 8.8f, G.Hard);  // gap 7
+        Pillar("Fast2_Pillar2", 0f, 218.9f, 2.6f, 8.8f, G.Hard);  // gap 7
+        Mesa("Fast2_Lip", 0f, 228f, 5f, 5f, 8.8f, G.Hard);        // gap 5.3
+        ThinIce("Fast2_ThinBridge", 0f, 232.5f, 3f, 4f, 8.8f, false, G.Hard);
+        Mesa("Fast2_FarLip", 0f, 237.5f, 5f, 6f, 8.8f, G.Hard);
+        Pillar("Fast2_Pillar3", 0f, 248.8f, 2.6f, 8.8f, G.Hard);  // gap 7, then gap 3 to the portal
 
-        // Decoration
-        Tree("tree-snow", -5.40f, 5.40f, 0.0f, 2.99f, 0f);
-        Tree("tree-pine-snow", 5.40f, -5.40f, 0.0f, 2.97f, 270f);
-        Prop("rocks", 3.50f, 28.13f, 0.5f, 1.4f, 90f);
-        Prop("stones", 25.56f, 72.76f, 2.0f, 1.4f, 180f);
-        Tree("tree-snow", 34.51f, 77.16f, 2.0f, 2.97f, 180f);
-        Tree("tree-pine-snow", 41.31f, 68.36f, 2.0f, 2.89f, 270f);
-        Tree("tree-pine-snow", 115.95f, 77.16f, 2.5f, 2.90f, 0f);
-        Tree("tree-pine-snow", 124.75f, 68.36f, 2.5f, 2.71f, 180f);
-        Prop("rocks", 125.15f, 77.56f, 2.5f, 1.6f, 180f);
-        Prop("stones", 75.47f, 96.70f, 2.5f, 1.4f, 90f);
-        Prop("rocks", 88.16f, 99.58f, 2.5f, 1.4f, 0f);
-        Prop("rocks", 110.61f, 84.72f, 2.5f, 1.4f, 0f);
-        Tree("tree-pine-snow", 115.95f, 143.40f, 6.5f, 3.36f, 270f);
-        Tree("tree-snow", 124.75f, 137.60f, 6.5f, 2.96f, 180f);
-        Prop("rocks", 125.15f, 143.80f, 6.5f, 1.6f, 0f);
-        Tree("tree-snow", 115.95f, 201.89f, 6.0f, 2.73f, 90f);
-        Tree("tree-pine-snow", 124.75f, 210.69f, 6.0f, 2.98f, 180f);
-        Prop("rocks", 125.15f, 201.49f, 6.0f, 1.6f, 0f);
-        Prop("rocks", 107.57f, 141.77f, 6.25f, 1.4f, 180f);
+        // ---------------- Fork 2 SAFE: out to the left on a bridge, small hops, a long bridge, bridge back in
+        Bridge("Safe2_Bridge1", -7f, 195f, -18f, 195f, 8.8f, 3f, G.Easy);
+        Mesa("Safe2_A", -22f, 195f, 8f, 8f, 8.8f, G.Easy);
+        Mesa("Safe2_B", -22f, 207.5f, 7f, 7f, 8.8f, G.Easy);      // gap 5
+        Mesa("Safe2_C", -22f, 219.5f, 7f, 7f, 8.8f, G.Easy);      // gap 5
+        Bridge("Safe2_Bridge2", -22f, 223f, -22f, 247f, 8.8f, 3f, G.Easy);
+        Mesa("Safe2_D", -22f, 252f, 8f, 10f, 8.8f, G.Easy);
+        Bridge("Safe2_Bridge3", -18f, 255f, -7f, 255f, 8.8f, 3f, G.Easy);
 
-        FrozenLake(-47f, 187.85f, -47f, 252.29f, -12f);
+        Mesa("PortalIsland", 0f, 260f, 14f, 14f, 8.8f, G.Shared);
+
+        // ---------------- Gameplay
+        PlayerStart(0f, -4f, 0f);
+        Shrine(SprintShrinePrefab, -4f, 2f, 0f, 180f);
+        Sign("HOLD SHIFT\nTO SPRINT", 4f, 3f, 0f, 0f, Color.white);
+        CheckpointAt(0f, 83f, 0.5f, 14f, 14f);     // Fork 1
+        CheckpointAt(0f, 150f, 1f, 14f, 14f);      // Merge 1
+        CheckpointAt(0f, 195f, 8.8f, 14f, 12f);    // Fork 2 (top of the ice wall)
+        PortalGate(0f, 263f, 8.8f, 0f, "Ice_2");
+
+        // Fork signs (face the player arriving from the south)
+        Sign("FAST\nROUTE", -2.5f, 88.5f, 0.5f, 0f, FastColor);
+        Sign("SAFE ROUTE\n-->", 5f, 86.5f, 0.5f, 0f, SafeColor);
+        Sign("FAST\nROUTE", 2.5f, 199.5f, 8.8f, 0f, FastColor);
+        Sign("<--\nSAFE ROUTE", -5f, 198.5f, 8.8f, 0f, SafeColor);
+
+        // ---------------- Decoration
+        Tree("tree-snow", -5.5f, -5.5f, 0f, 3f, 0f);
+        Tree("tree-pine-snow", 5.5f, -5.5f, 0f, 3f, 270f);
+        Prop("rocks", 2.5f, 26.5f, 0.5f, 1.4f, 90f);
+        Tree("tree-pine-snow", -5.5f, 77.5f, 0.5f, 2.9f, 0f);
+        Tree("tree-snow", 5.5f, 77.5f, 0.5f, 2.8f, 90f);
+        Tree("tree-pine-snow", 25f, 136.5f, 0.75f, 2.6f, 180f);
+        Prop("stones", 24.5f, 80.5f, 0.5f, 1.4f, 0f);
+        Tree("tree-pine-snow", -5.5f, 155.5f, 1f, 2.9f, 90f);
+        Tree("tree-snow", 5.5f, 155.5f, 1f, 2.7f, 0f);
+        Tree("tree-pine-snow", -3.5f, 170f, 4f, 2.6f, 0f);
+        Prop("rocks", 3.5f, 180f, 4f, 1.6f, 180f);
+        Tree("tree-pine-snow", -5.5f, 190.5f, 8.8f, 3f, 270f);
+        Tree("tree-pine-snow", -25f, 249f, 8.8f, 2.6f, 90f);
+        Tree("tree-snow", -5.5f, 265.5f, 8.8f, 3f, 0f);
+        Tree("tree-pine-snow", 5.5f, 265.5f, 8.8f, 3f, 180f);
 
         return EndScene("Ice_1");
     }
 
-    // Ice_2 - Glacier Run: ice chute corner, narrow ice lanes, thin ice
+    // ======================================================================================
+    // Ice_2 - Glacier Pass: ice chute, crevasses, thin ice, terrace climb, long ice run. Three routes per fork.
+    // Fast: ~7 s per fork. Main: ~9 s. Safe: ~10.5-11 s (at full sprint).
+    // ======================================================================================
     static string BuildIce2()
     {
-        BeginScene("Level_Ice_2_GlacierRun", "AllSkyFree/Cold Sunset/Cold Sunset.mat", new Color(0.82f, 0.8f, 0.86f));
+        BeginScene("Level_Ice_2_GlacierPass", "AllSkyFree/Cold Sunset/Cold Sunset.mat", new Color(0.82f, 0.8f, 0.86f));
 
-        // Main route
-        Island("Start", 0f, 0f, 14f, 14f, 0f, 4f, G.Main);
-        Ice("ChuteIn", 0f, 15f, 6f, 16f, 0f, 2.5f, G.Main);
-        Ice("ChuteCorner", 0f, 26f, 6f, 6f, 0f, 2.5f, G.Main);
-        Ice("ChuteOut", 10f, 26f, 14f, 6f, 0f, 2.5f, G.Main);
-        Island("Bank", 20f, 26f, 6f, 9f, 0f, 3f, G.Main);
-        Island("G1", 30.78f, 26f, 4f, 4f, 0.5f, 3f, G.Main);
-        Island("G2", 40.56f, 28f, 4f, 4f, 1f, 3f, G.Main);
-        Island("G3", 51.41f, 26f, 5f, 5f, 1f, 3f, G.Main);
-        Island("Fork1", 66.26f, 26f, 12f, 12f, 1f, 3f, G.Main);
-        Ice("Lane1", 85.09f, 26f, 12f, 4f, 0.5f, 2.5f, G.Main);
-        Island("Lane1Exit", 93.09f, 26f, 4f, 6f, 0.5f, 3f, G.Main);
-        Island("G4", 102.87f, 26f, 4f, 4f, 1f, 3f, G.Main);
-        ThinIce("Thin1", 112.72f, 27.5f, 3f, 3f, 1f, G.Main);
-        Island("G5", 122.57f, 26f, 4f, 4f, 1f, 3f, G.Main);
-        Island("G5b", 132.35f, 26f, 4f, 4f, 1.5f, 3f, G.Main);
-        Island("Merge1", 146.7f, 26f, 12f, 12f, 1.5f, 3f, G.Main);
-        Ledge("Climb1", 143.7f, 38.56f, 5f, 3f, 2.5f, G.Main);
-        Ledge("Climb2", 146.7f, 46.62f, 5f, 3f, 3.5f, G.Main);
-        Ledge("Climb3", 143.7f, 54.68f, 5f, 3f, 4.5f, G.Main);
-        Ledge("Climb4", 146.7f, 62.74f, 5f, 3f, 5.5f, G.Main);
-        Cliff("Plateau", 146.7f, 74.52f, 12f, 9f, 6f, 14f, G.Main);
-        Ice("LongIce", 146.7f, 91.02f, 5f, 24f, 6f, 2.5f, G.Main);
-        Island("IceEnd", 146.7f, 106.02f, 8f, 6f, 6f, 3f, G.Main);
-        Island("G6", 148.7f, 117.37f, 4f, 4f, 6f, 3f, G.Main);
-        Island("Fork2", 148.7f, 131.72f, 12f, 12f, 6f, 3f, G.Main);
-        Island("G7", 148.7f, 146.98f, 4f, 4f, 5f, 3f, G.Main);
-        ThinIce("Thin2", 150.7f, 156.83f, 3f, 3f, 5f, G.Main);
-        Island("G8", 148.7f, 166.11f, 4f, 4f, 5.5f, 3f, G.Main);
-        Ice("IceLeap", 148.7f, 178.96f, 5f, 9f, 5.5f, 2.5f, G.Main);
-        Island("G9", 148.7f, 191.01f, 4f, 4f, 5.5f, 3f, G.Main);
-        Island("G10", 150.7f, 200.79f, 4f, 4f, 6f, 3f, G.Main);
-        Island("PortalIsland", 148.7f, 215.14f, 12f, 12f, 6f, 3f, G.Main);
+        // ---------------- Opening: slide down a walled ice chute, then jump two crevasses
+        Mesa("Start", 0f, 0f, 14f, 14f, 4f, G.Shared);
+        Ramp("IceChute", 0f, 7f, 4f, 0f, 31f, 1f, 6f, true, true, G.Shared);
+        Mesa("ChuteEnd", 0f, 37f, 10f, 12f, 1f, G.Shared);
+        Mesa("Crevasse1", 0f, 52f, 10f, 6f, 1f, G.Shared);        // gap 6
+        Mesa("Crevasse2", 0f, 66f, 10f, 10f, 1.5f, G.Shared);     // gap 6, up 0.5
+        Mesa("Fork1", 0f, 82f, 14f, 14f, 1.5f, G.Shared);         // gap 4
 
-        // Easy route (longer, walking-size jumps)
-        Island("E1Turn", 69.26f, 50f, 7f, 7f, 1.5f, 3f, G.Easy);
-        Island("E1_1_1", 67.92f, 39.25f, 3.6f, 3.6f, 1.25f, 3f, G.Easy);
-        Ice("E1Ice", 106.48f, 61f, 8f, 8f, 1.5f, 2.5f, G.Easy);
-        Island("E1_2_1", 81.62f, 53.65f, 6.3f, 6.3f, 1.5f, 3f, G.Easy);
-        Island("E1_2_2", 93.62f, 57.2f, 6.3f, 6.3f, 1.5f, 3f, G.Easy);
-        Island("E1Bend", 122.7f, 40f, 7f, 7f, 1.5f, 3f, G.Easy);
-        Island("E1_3_1", 114.8f, 50.23f, 3.6f, 3.6f, 1.5f, 3f, G.Easy);
-        Island("E1_4_1", 133.39f, 33.76f, 3.15f, 3.15f, 1.5f, 3f, G.Easy);
-        Island("E2Turn", 122.7f, 137.72f, 7f, 7f, 5.5f, 3f, G.Easy);
-        Island("E2_1_1", 134.45f, 135.01f, 4.95f, 4.95f, 5.75f, 3f, G.Easy);
-        Island("E2Top", 124.7f, 215.14f, 7f, 7f, 6f, 3f, G.Easy);
-        Island("E2_2_1", 122.98f, 148.67f, 3.6f, 3.6f, 5.56f, 3f, G.Easy);
-        Island("E2_2_2", 123.22f, 157.92f, 3.6f, 3.6f, 5.62f, 3f, G.Easy);
-        Island("E2_2_3", 123.46f, 167.18f, 3.6f, 3.6f, 5.69f, 3f, G.Easy);
-        Island("E2_2_4", 123.7f, 176.43f, 3.6f, 3.6f, 5.75f, 3f, G.Easy);
-        Island("E2_2_5", 123.94f, 185.68f, 3.6f, 3.6f, 5.81f, 3f, G.Easy);
-        Island("E2_2_6", 124.18f, 194.93f, 3.6f, 3.6f, 5.88f, 3f, G.Easy);
-        Island("E2_2_7", 124.42f, 204.19f, 3.6f, 3.6f, 5.94f, 3f, G.Easy);
-        Island("E2_3_1", 135.45f, 215.14f, 3.15f, 3.15f, 6f, 3f, G.Easy);
+        // ---------------- Fork 1 FAST: pillars (gaps ~7.7 = 80%), a thin-ice crevasse run, more pillars
+        Pillar("Fast1_Pillar1", 0f, 97.8f, 2.2f, 1.5f, G.Hard);   // gap 7.7
+        Pillar("Fast1_Pillar2", 0f, 107.6f, 2.2f, 1.5f, G.Hard);  // gap 7.6
+        Mesa("Fast1_IceRunA", 0f, 117f, 4f, 4f, 1.5f, G.Hard);    // gap 6.3
+        ThinIce("Fast1_Thin1", 0f, 121f, 3f, 4f, 1.5f, false, G.Hard);
+        Mesa("Fast1_IceRunB", 0f, 125f, 4f, 4f, 1.5f, G.Hard);
+        ThinIce("Fast1_Thin2", 0f, 129f, 3f, 4f, 1.5f, false, G.Hard);
+        Mesa("Fast1_IceRunC", 0f, 133f, 4f, 4f, 1.5f, G.Hard);
+        Pillar("Fast1_Pillar3", 0f, 143.8f, 2.2f, 1.5f, G.Hard);  // gap 7.7
+        Pillar("Fast1_Pillar4", 0f, 153.6f, 2.2f, 1.5f, G.Hard);  // gap 7.6, then gap 5.3 up 0.5 to Merge1
 
-        // Hard route (sprint jumps near the limit)
-        ThinIce("H1Low", 73.26f, 0f, 3f, 3f, 1f, G.Hard);
-        Pillar("H1_1_1", 70.37f, 10.74f, 1.92f, 1f, 10f, G.Hard);
-        ThinIce("H1Mid", 112.48f, 2f, 3f, 3f, 1.5f, G.Hard);
-        Pillar("H1_2_1", 83.49f, 0.52f, 1.28f, 1.12f, 10f, G.Hard);
-        Pillar("H1_2_2", 92.87f, 1f, 1.28f, 1.25f, 10f, G.Hard);
-        Pillar("H1_2_3", 102.24f, 1.48f, 1.28f, 1.38f, 10f, G.Hard);
-        Pillar("H1_3_1", 122.33f, 8.91f, 2.4f, 1.5f, 10f, G.Hard);
-        Pillar("H1_3_2", 131.85f, 15.58f, 2.4f, 1.5f, 10f, G.Hard);
-        ThinIce("H2Low", 174.7f, 139.72f, 3f, 3f, 5.5f, G.Hard);
-        ThinIce("H2_1_1", 163.97f, 136.42f, 2f, 2f, 5.75f, G.Hard);
-        ThinIce("H2Far", 174.7f, 209.14f, 3f, 3f, 6f, G.Hard);
-        ThinIce("H2_2_1", 174.7f, 151.12f, 3.5f, 3.5f, 5.58f, G.Hard);
-        ThinIce("H2_2_2", 174.7f, 162.78f, 3.5f, 3.5f, 5.67f, G.Hard);
-        ThinIce("H2_2_3", 174.7f, 174.43f, 3.5f, 3.5f, 5.75f, G.Hard);
-        ThinIce("H2_2_4", 174.7f, 186.08f, 3.5f, 3.5f, 5.83f, G.Hard);
-        ThinIce("H2_2_5", 174.7f, 197.74f, 3.5f, 3.5f, 5.92f, G.Hard);
-        ThinIce("H2_3_1", 163.95f, 211.62f, 2f, 2f, 6f, G.Hard);
+        // ---------------- Fork 1 MAIN: out to the right, medium jumps, an ice shelf and a short thin-ice bridge
+        Mesa("Main1_A", 14.5f, 84f, 5f, 6f, 1.5f, G.Main);        // gap 5
+        Mesa("Main1_B", 16f, 96.2f, 5f, 6f, 1.5f, G.Main);        // gap 6.2
+        IceMesa("Main1_IceShelf", 16f, 113f, 6f, 16f, 1.5f, G.Main); // gap 5.8
+        Mesa("Main1_C", 16f, 130f, 5f, 5f, 1.5f, G.Main);         // gap 6.5 (jumping off ice)
+        Mesa("Main1_D", 16f, 141.5f, 5f, 5f, 1.5f, G.Main);       // gap 6.5
+        Mesa("Main1_E", 16f, 150.5f, 5f, 5f, 1.5f, G.Main);       // gap 4
+        ThinIce("Main1_ThinBridge", 16f, 154.5f, 3f, 3f, 1.5f, false, G.Main);
+        Mesa("Main1_F", 16f, 161f, 6f, 10f, 1.5f, G.Main);        // then gap 6 up 0.5 west to Merge1
 
-        // Snowbanks (walls)
-        Wall("ChuteIn_leftWall", -3.5f, 15f, 1f, 16f, 2f, 4f);
-        Wall("ChuteIn_rightWall", 3.5f, 15f, 1f, 16f, 2f, 4f);
-        Wall("ChuteCorner_leftWall", -3.5f, 26f, 1f, 6f, 2f, 4f);
-        Wall("ChuteCorner_EndWall", 0f, 29.5f, 8f, 1f, 2f, 4f);
-        Wall("ChuteOut_leftWall", 10f, 29.5f, 14f, 1f, 2f, 4f);
-        Wall("ChuteOut_rightWall", 10f, 22.5f, 14f, 1f, 2f, 4f);
-        Wall("LongIce_leftWall", 143.7f, 91.02f, 1f, 24f, 8f, 4f);
+        // ---------------- Fork 1 SAFE: out to the left, bridges, a walled ice patch, a ramp back in
+        Bridge("Safe1_Bridge1", -7f, 82f, -22f, 82f, 1.5f, 3f, G.Easy);
+        Mesa("Safe1_A", -26f, 82f, 8f, 8f, 1.5f, G.Easy);
+        Mesa("Safe1_B", -26f, 95f, 8f, 8f, 1.5f, G.Easy);         // gap 5
+        Bridge("Safe1_Bridge2", -26f, 99f, -26f, 115f, 1.5f, 3f, G.Easy);
+        IceMesa("Safe1_Ice", -26f, 120f, 8f, 10f, 1.5f, G.Easy);
+        Wall("Safe1_Ice Wall L", -29.5f, 120f, 1f, 10f, 2.9f);
+        Wall("Safe1_Ice Wall R", -22.5f, 120f, 1f, 10f, 2.9f);
+        Mesa("Safe1_C", -26f, 134f, 8f, 8f, 1.5f, G.Easy);        // gap 5
+        Bridge("Safe1_Bridge3", -26f, 138f, -26f, 148f, 1.5f, 3f, G.Easy);
+        Mesa("Safe1_D", -26f, 156f, 8f, 16f, 1.5f, G.Easy);
+        Ramp("Safe1_Ramp", -22f, 162f, 1.5f, -7f, 162f, 2f, 3f, false, false, G.Easy);
 
-        // Gameplay
-        PlayerStart(0f, -4f, 0.0f);
-        Shrine(SprintShrinePrefab, -4f, -2f, 0.0f, 90f);
-        CheckpointAt(66.26f, 26.0f, 1.0f);
-        CheckpointAt(146.7f, 26.0f, 1.5f);
-        CheckpointAt(148.7f, 131.72f, 6.0f);
-        PortalGate(148.7f, 218.14f, 6.0f, 0f, "Ice_3");
+        // ---------------- Merge 1, then climb the glacier terraces and slide down the long ice run
+        Mesa("Merge1", 0f, 167f, 14f, 14f, 2f, G.Shared);
+        Mesa("Terrace1", 0f, 177.5f, 12f, 7f, 3.2f, G.Shared);    // step up 1.2
+        Mesa("Terrace2", 0f, 184f, 12f, 6f, 4.4f, G.Shared);      // step up 1.2
+        Mesa("Terrace3", 0f, 190f, 12f, 6f, 5.6f, G.Shared);      // step up 1.2
+        Mesa("Terrace4", 0f, 203f, 12f, 10f, 6.8f, G.Shared);     // gap 5, up 1.2 (a crevasse in the glacier)
+        Ramp("IceRun", 0f, 208f, 6.8f, 0f, 238f, 4.8f, 6f, true, true, G.Shared);
+        Mesa("Fork2", 0f, 245f, 14f, 14f, 4.8f, G.Shared);
 
-        // Decoration
-        Tree("tree-pine-snow", -5.40f, -5.40f, 0.0f, 3.29f, 270f);
-        Tree("tree-snow", 5.40f, 5.40f, 0.0f, 3.01f, 90f);
-        Prop("stones", 5.80f, -5.80f, 0.0f, 1.6f, 90f);
-        Prop("rocks", 22.00f, 22.50f, 0.0f, 1.4f, 0f);
-        Tree("tree-snow", 61.86f, 21.60f, 1.0f, 3.12f, 90f);
-        Tree("tree-pine-snow", 70.66f, 30.40f, 1.0f, 2.61f, 0f);
-        Prop("rocks", 71.06f, 21.20f, 1.0f, 1.6f, 90f);
-        Tree("tree-snow", 142.30f, 30.40f, 1.5f, 2.86f, 90f);
-        Tree("tree-pine-snow", 151.10f, 21.60f, 1.5f, 2.79f, 180f);
-        Prop("rocks", 151.50f, 30.80f, 1.5f, 1.6f, 270f);
-        Tree("tree-snow", 142.30f, 71.62f, 6.0f, 2.85f, 90f);
-        Tree("tree-pine-snow", 151.10f, 77.42f, 6.0f, 2.83f, 0f);
-        Prop("rocks", 151.50f, 71.22f, 6.0f, 1.6f, 270f);
-        Prop("rocks", 149.70f, 108.02f, 6.0f, 1.4f, 0f);
-        Tree("tree-pine-snow", 144.30f, 136.12f, 6.0f, 2.77f, 0f);
-        Tree("tree-snow", 153.10f, 127.32f, 6.0f, 2.90f, 270f);
-        Prop("rocks", 153.50f, 136.52f, 6.0f, 1.6f, 180f);
-        Tree("tree-snow", 144.30f, 210.74f, 6.0f, 2.87f, 270f);
-        Tree("tree-pine-snow", 153.10f, 219.54f, 6.0f, 2.71f, 0f);
-        Prop("stones", 153.50f, 210.34f, 6.0f, 1.6f, 270f);
-        Prop("rocks", 120.20f, 140.22f, 5.5f, 1.4f, 90f);
+        // ---------------- Fork 2 FAST: pillars, a double thin-ice crevasse run, pillars
+        Pillar("Fast2_Pillar1", 0f, 260.7f, 2.2f, 4.8f, G.Hard);  // gap 7.6
+        Pillar("Fast2_Pillar2", 0f, 270.5f, 2.2f, 4.8f, G.Hard);  // gap 7.6
+        Mesa("Fast2_IceRunA", 0f, 276f, 4f, 4f, 4.8f, G.Hard);    // gap 2.4
+        ThinIce("Fast2_Thin1", 0f, 280f, 3f, 4f, 4.8f, false, G.Hard);
+        Mesa("Fast2_IceRunB", 0f, 284f, 4f, 4f, 4.8f, G.Hard);
+        ThinIce("Fast2_Thin2", 0f, 288f, 3f, 4f, 4.8f, false, G.Hard);
+        Mesa("Fast2_IceRunC", 0f, 292f, 4f, 4f, 4.8f, G.Hard);
+        Pillar("Fast2_Pillar3", 0f, 302.8f, 2.2f, 4.8f, G.Hard);  // gap 7.7
+        Pillar("Fast2_Pillar4", 0f, 312.6f, 2.2f, 4.8f, G.Hard);  // gap 7.6, then gap 5.3 up 0.2 to the portal
 
-        FrozenLake(-47f, 216.45f, -47f, 261.14f, -12f);
+        // ---------------- Fork 2 MAIN: out to the right, medium jumps and a narrow ice shelf
+        Mesa("Main2_A", 14.5f, 245f, 5f, 6f, 4.8f, G.Main);       // gap 5
+        Mesa("Main2_B", 16f, 257f, 5f, 5f, 4.8f, G.Main);         // gap 6.5
+        Mesa("Main2_C", 16f, 268.4f, 5f, 5f, 4.8f, G.Main);       // gap 6.4
+        IceMesa("Main2_IceShelf", 16f, 283f, 5f, 14f, 4.8f, G.Main); // gap 5.1
+        Mesa("Main2_D", 16f, 299f, 5f, 5f, 4.8f, G.Main);         // gap 6.5 (jumping off ice)
+        Mesa("Main2_E", 16f, 310.5f, 5f, 5f, 5f, G.Main);         // gap 6.5, up 0.2
+        Mesa("Main2_F", 16f, 322f, 6f, 8f, 5f, G.Main);           // gap 5, then gap 6 west to the portal
+
+        // ---------------- Fork 2 SAFE: out to the left, bridges and small hops, bridge back in
+        Bridge("Safe2_Bridge1", -7f, 245f, -22f, 245f, 4.8f, 3f, G.Easy);
+        Mesa("Safe2_A", -26f, 245f, 8f, 8f, 4.8f, G.Easy);
+        Mesa("Safe2_B", -26f, 258f, 8f, 8f, 4.8f, G.Easy);        // gap 5
+        Bridge("Safe2_Bridge2", -26f, 262f, -26f, 277f, 4.8f, 3f, G.Easy);
+        Mesa("Safe2_C", -26f, 282f, 8f, 10f, 4.8f, G.Easy);
+        Mesa("Safe2_D", -26f, 296f, 8f, 8f, 5f, G.Easy);          // gap 5, up 0.2
+        Mesa("Safe2_E", -26f, 309f, 8f, 8f, 5f, G.Easy);          // gap 5
+        Bridge("Safe2_Bridge3", -26f, 313f, -26f, 321f, 5f, 3f, G.Easy);
+        Mesa("Safe2_F", -26f, 326f, 8f, 10f, 5f, G.Easy);
+        Bridge("Safe2_Bridge4", -22f, 326f, -7f, 326f, 5f, 3f, G.Easy);
+
+        Mesa("PortalIsland", 0f, 326f, 14f, 14f, 5f, G.Shared);
+
+        // ---------------- Gameplay
+        PlayerStart(0f, -4f, 4f);
+        Shrine(SprintShrinePrefab, -4f, -2f, 4f, 90f);
+        CheckpointAt(0f, 82f, 1.5f, 14f, 14f);     // Fork 1
+        CheckpointAt(0f, 167f, 2f, 14f, 14f);      // Merge 1
+        CheckpointAt(0f, 245f, 4.8f, 14f, 14f);    // Fork 2
+        PortalGate(0f, 329f, 5f, 0f, "Ice_3");
+
+        Sign("FAST\nROUTE", -2.5f, 87.5f, 1.5f, 0f, FastColor);
+        Sign("MAIN ROUTE\n-->", 5f, 86.5f, 1.5f, 0f, MainColor);
+        Sign("<--\nSAFE ROUTE", -5f, 85.5f, 1.5f, 0f, SafeColor);
+        Sign("FAST\nROUTE", -2.5f, 250.5f, 4.8f, 0f, FastColor);
+        Sign("MAIN ROUTE\n-->", 5f, 249.5f, 4.8f, 0f, MainColor);
+        Sign("<--\nSAFE ROUTE", -5f, 248.5f, 4.8f, 0f, SafeColor);
+
+        // ---------------- Decoration
+        Tree("tree-pine-snow", -5.5f, 5.5f, 4f, 3.2f, 270f);
+        Tree("tree-snow", 5.5f, 5.5f, 4f, 3f, 90f);
+        Prop("stones", 5.8f, -5.8f, 4f, 1.6f, 90f);
+        Prop("rocks", 3.5f, 41f, 1f, 1.4f, 0f);
+        Tree("tree-snow", -5.5f, 76.5f, 1.5f, 3f, 90f);
+        Tree("tree-pine-snow", 5.5f, 76.5f, 1.5f, 2.7f, 0f);
+        Tree("tree-pine-snow", -28.5f, 159f, 1.5f, 2.6f, 0f);
+        Prop("rocks", -23.5f, 152f, 1.5f, 1.4f, 90f);
+        Tree("tree-snow", 5.5f, 172f, 2f, 2.9f, 90f);
+        Tree("tree-pine-snow", -5f, 205f, 6.8f, 2.8f, 0f);
+        Prop("rocks", 4.5f, 200f, 6.8f, 1.6f, 270f);
+        Tree("tree-pine-snow", -5.5f, 239.5f, 4.8f, 2.8f, 0f);
+        Tree("tree-snow", 5.5f, 239.5f, 4.8f, 2.9f, 270f);
+        Tree("tree-pine-snow", -28.5f, 284f, 4.8f, 2.6f, 90f);
+        Tree("tree-snow", -5.5f, 331.5f, 5f, 2.9f, 270f);
+        Tree("tree-pine-snow", 5.5f, 331.5f, 5f, 2.7f, 0f);
 
         return EndScene("Ice_2");
     }
 
-    // Ice_3 - Ice Palace: icy staircase, ice bridge, spiral climb up the spire
+    // ======================================================================================
+    // Ice_3 - Frozen Citadel: icy staircase, rampart walk, spiral climb up the spire, leap of faith.
+    // Three routes per fork. Fast: ~7-8 s per fork. Main: ~9.5 s. Safe: ~11-12 s (at full sprint).
+    // ======================================================================================
     static string BuildIce3()
     {
-        BeginScene("Level_Ice_3_IcePalace", "AllSkyFree/Epic_BlueSunset/Epic_BlueSunset.mat", new Color(0.72f, 0.78f, 0.9f));
+        BeginScene("Level_Ice_3_FrozenCitadel", "AllSkyFree/Epic_BlueSunset/Epic_BlueSunset.mat", new Color(0.72f, 0.78f, 0.9f));
 
-        // Main route
-        Island("Start", 0f, 0f, 14f, 14f, 0f, 4f, G.Main);
-        Island("G1", 0f, 15.28f, 5f, 5f, 0.5f, 3f, G.Main);
-        Island("G2", 2f, 26.06f, 5f, 5f, 1f, 3f, G.Main);
-        Island("StairBase", 0f, 37.91f, 8f, 6f, 1f, 3f, G.Main);
-        Ice("IceStair1", 0f, 42.91f, 6f, 4f, 1.8f, 2f, G.Main);
-        Ice("IceStair2", 0f, 46.91f, 6f, 4f, 2.6f, 2.8f, G.Main);
-        Ice("IceStair3", 0f, 50.91f, 6f, 4f, 3.4f, 3.6f, G.Main);
-        Ice("IceStair4", 0f, 54.91f, 6f, 4f, 4.2f, 4.4f, G.Main);
-        Ice("IceStair5", 0f, 58.91f, 6f, 4f, 5f, 5.2f, G.Main);
-        Island("StairTop", 0f, 63.91f, 8f, 6f, 5f, 3f, G.Main);
-        Island("Fork1", 0f, 79.26f, 12f, 12f, 5f, 3f, G.Main);
-        Ice("IceBridge", 0f, 101.09f, 4f, 18f, 4.5f, 2.5f, G.Main);
-        Island("BridgeEnd", 0f, 112.59f, 6f, 5f, 4.5f, 3f, G.Main);
-        Island("G3", 2f, 122.87f, 4f, 4f, 5f, 3f, G.Main);
-        ThinIce("Thin1", 0f, 132.72f, 3f, 3f, 5f, G.Main);
-        Island("G4", 0f, 142.57f, 4f, 4f, 5f, 3f, G.Main);
-        Island("Merge1", 0f, 157.92f, 14f, 14f, 5f, 3f, G.Main);
-        Cliff("Spire", 0f, 182.02f, 18f, 18f, 14f, 34f, G.Main);
-        Ledge("SpireLedge1", -4.05f, 171.52f, 3f, 3f, 6f, G.Main);
-        Ledge("SpireLedge2", 4.05f, 171.52f, 3f, 3f, 7f, G.Main);
-        Ledge("SpireLedge3", 10.5f, 177.97f, 3f, 3f, 8f, G.Main);
-        Ledge("SpireLedge4", 10.5f, 186.07f, 3f, 3f, 9f, G.Main);
-        Ledge("SpireLedge5", 4.05f, 192.52f, 3f, 3f, 10f, G.Main);
-        Ledge("SpireLedge6", -4.05f, 192.52f, 3f, 3f, 11f, G.Main);
-        Ledge("SpireLedge7", -10.5f, 186.07f, 3f, 3f, 12f, G.Main);
-        Ledge("SpireLedge8", -10.5f, 177.97f, 3f, 3f, 13f, G.Main);
-        Ice("SkyIce", 0f, 207.02f, 5f, 16f, 12f, 2.5f, G.Main);
-        Island("G5", 0f, 222.57f, 4f, 4f, 12f, 3f, G.Main);
-        ThinIce("Thin2", 2f, 232.42f, 3f, 3f, 12f, G.Main);
-        Island("G6", 0f, 241.7f, 4f, 4f, 12.5f, 3f, G.Main);
-        Island("G7", 0f, 252.53f, 4f, 4f, 12f, 3f, G.Main);
-        Island("G8", 2f, 262.81f, 5f, 5f, 12.5f, 3f, G.Main);
-        Island("PortalIsland", 0f, 278.66f, 14f, 14f, 12.5f, 3f, G.Main);
+        // ---------------- Opening: icy staircase up a gorge, a rampart walkway, two crevasses
+        Mesa("Start", 0f, 0f, 14f, 14f, 0f, G.Shared);
+        IceMesa("IceStep1", 0f, 9f, 8f, 4f, 1f, G.Shared);        // each icy step is 1 m higher
+        IceMesa("IceStep2", 0f, 13f, 8f, 4f, 2f, G.Shared);
+        IceMesa("IceStep3", 0f, 17f, 8f, 4f, 3f, G.Shared);
+        IceMesa("IceStep4", 0f, 21f, 8f, 4f, 4f, G.Shared);
+        Mesa("StairTop", 0f, 26f, 8f, 6f, 5f, G.Shared);
+        Wall("Gorge Wall L", -4.5f, 18f, 1f, 22f, 6.2f);
+        Wall("Gorge Wall R", 4.5f, 18f, 1f, 22f, 6.2f);
+        Bridge("Rampart", 0f, 29f, 0f, 45f, 5f, 3f, G.Shared);
+        Mesa("GateTower", 0f, 50f, 10f, 10f, 5f, G.Shared);
+        Mesa("Crevasse1", 0f, 63.5f, 5f, 5f, 5f, G.Shared);       // gap 6
+        Mesa("Crevasse2", 0f, 74.5f, 5f, 5f, 5.5f, G.Shared);     // gap 6, up 0.5
+        Mesa("Fork1", 0f, 88f, 14f, 14f, 5.5f, G.Shared);         // gap 4
 
-        // Easy route (longer, walking-size jumps)
-        Island("E1Turn", -25f, 86.26f, 7f, 7f, 5f, 3f, G.Easy);
-        Island("E1_1_1", -13.75f, 83.11f, 4.05f, 4.05f, 5f, 3f, G.Easy);
-        Island("E1Top", -26f, 151.92f, 7f, 7f, 5f, 3f, G.Easy);
-        Island("E1_2_1", -25.16f, 97.01f, 3.15f, 3.15f, 5f, 3f, G.Easy);
-        Island("E1_2_2", -25.3f, 105.84f, 3.15f, 3.15f, 5f, 3f, G.Easy);
-        Island("E1_2_3", -25.43f, 114.67f, 3.15f, 3.15f, 5f, 3f, G.Easy);
-        Island("E1_2_4", -25.57f, 123.5f, 3.15f, 3.15f, 5f, 3f, G.Easy);
-        Island("E1_2_5", -25.7f, 132.33f, 3.15f, 3.15f, 5f, 3f, G.Easy);
-        Island("E1_2_6", -25.84f, 141.16f, 3.15f, 3.15f, 5f, 3f, G.Easy);
-        Island("E1_3_1", -14.75f, 154.52f, 4.05f, 4.05f, 5f, 3f, G.Easy);
-        Island("E2Turn", -26f, 206.02f, 7f, 7f, 13f, 3f, G.Easy);
-        Island("E2_1_1", -15.85f, 196.65f, 4.05f, 4.05f, 13.5f, 3f, G.Easy);
-        Island("E2Top", -26f, 276.66f, 7f, 7f, 12.5f, 3f, G.Easy);
-        Island("E2_2_1", -26f, 218.18f, 5.85f, 5.85f, 12.92f, 3f, G.Easy);
-        Island("E2_2_2", -26f, 229.76f, 5.85f, 5.85f, 12.83f, 3f, G.Easy);
-        Island("E2_2_3", -26f, 241.34f, 5.85f, 5.85f, 12.75f, 3f, G.Easy);
-        Island("E2_2_4", -26f, 252.92f, 5.85f, 5.85f, 12.67f, 3f, G.Easy);
-        Island("E2_2_5", -26f, 264.5f, 5.85f, 5.85f, 12.58f, 3f, G.Easy);
-        Island("E2_3_1", -14.75f, 277.53f, 4.05f, 4.05f, 12.5f, 3f, G.Easy);
+        // ---------------- Fork 1 FAST: narrow pillars (gaps ~8 = 85%) and a thin-ice plate you must jump straight off
+        Pillar("Fast1_Pillar1", 0f, 104.1f, 2f, 5.5f, G.Hard);    // gap 8.1
+        Pillar("Fast1_Pillar2", 0f, 113.6f, 2f, 5f, G.Hard);      // gap 7.5, down 0.5
+        Pillar("Fast1_Pillar3", 0f, 123.4f, 2f, 5f, G.Hard);      // gap 7.8
+        ThinIce("Fast1_ThinPlate", 0f, 133.4f, 3f, 3f, 5f, true, G.Hard); // gap 7.5
+        Pillar("Fast1_Pillar4", 0f, 143.7f, 2f, 5f, G.Hard);      // gap 7.8
+        Pillar("Fast1_Pillar5", 0f, 153.5f, 2f, 5f, G.Hard);      // gap 7.8
+        Mesa("Fast1_Step", 0f, 159.5f, 3f, 3f, 5.5f, G.Hard);     // gap 3.5, up 0.5, then gap 4 up 0.5 to Merge1
 
-        // Hard route (sprint jumps near the limit)
-        Pillar("H1Low", 24f, 87.26f, 2f, 5.5f, 10f, G.Hard);
-        Pillar("H1_1_1", 14.57f, 84.12f, 1.28f, 5.25f, 10f, G.Hard);
-        Pillar("H1Far", 26f, 150.92f, 2f, 5.5f, 10f, G.Hard);
-        Pillar("H1_2_1", 24.33f, 97.74f, 2.4f, 5.5f, 10f, G.Hard);
-        Pillar("H1_2_2", 24.66f, 108.41f, 2.4f, 5.5f, 10f, G.Hard);
-        Pillar("H1_2_3", 25f, 119.09f, 2.4f, 5.5f, 10f, G.Hard);
-        Pillar("H1_2_4", 25.34f, 129.77f, 2.4f, 5.5f, 10f, G.Hard);
-        Pillar("H1_2_5", 25.67f, 140.44f, 2.4f, 5.5f, 10f, G.Hard);
-        Pillar("H1_3_1", 16.03f, 153.6f, 1.44f, 5.25f, 10f, G.Hard);
-        Pillar("H2Low", 26f, 202.02f, 2f, 12.5f, 14f, G.Hard);
-        Pillar("H2_1_1", 17.37f, 195.38f, 1.76f, 13.25f, 10f, G.Hard);
-        ThinIce("H2Far", 27f, 272.66f, 3f, 3f, 12.5f, G.Hard);
-        Pillar("H2_2_1", 26.14f, 212.13f, 1.76f, 12.5f, 10f, G.Hard);
-        Pillar("H2_2_2", 26.28f, 222.11f, 1.76f, 12.5f, 10f, G.Hard);
-        Pillar("H2_2_3", 26.43f, 232.1f, 1.76f, 12.5f, 10f, G.Hard);
-        Pillar("H2_2_4", 26.57f, 242.08f, 1.76f, 12.5f, 10f, G.Hard);
-        Pillar("H2_2_5", 26.71f, 252.07f, 1.76f, 12.5f, 10f, G.Hard);
-        Pillar("H2_2_6", 26.85f, 262.05f, 1.76f, 12.5f, 10f, G.Hard);
-        Pillar("H2_3_1", 16.25f, 275.05f, 1.92f, 12.5f, 10f, G.Hard);
+        // ---------------- Fork 1 MAIN: out to the right, a narrow ice beam, a thin-ice bridge
+        Mesa("Main1_A", 14.5f, 88f, 5f, 6f, 5.5f, G.Main);        // gap 5
+        IceMesa("Main1_IceBeam", 16f, 104f, 4f, 16f, 5.5f, G.Main); // gap 5 onto a 4 m wide ice beam
+        Mesa("Main1_B", 16f, 121f, 5f, 5f, 5.5f, G.Main);         // gap 6.5 (jumping off ice)
+        Mesa("Main1_C", 16f, 132f, 4f, 4f, 5.5f, G.Main);         // gap 6.5
+        Mesa("Main1_D", 16f, 140f, 4f, 4f, 5.5f, G.Main);         // gap 4
+        ThinIce("Main1_ThinBridge", 16f, 144f, 3f, 4f, 5.5f, false, G.Main);
+        Mesa("Main1_E", 16f, 149f, 4f, 6f, 5.5f, G.Main);
+        Mesa("Main1_F", 16f, 160f, 5f, 5f, 6f, G.Main);           // gap 5.5, up 0.5
+        Mesa("Main1_G", 16f, 171.5f, 5f, 6f, 6f, G.Main);         // gap 6, then gap 6.5 west to Merge1
 
-        // Snowbanks (walls)
-        Wall("StairTop_leftWall", -4.5f, 63.91f, 1f, 6f, 7f, 4f);
-        Wall("StairTop_rightWall", 4.5f, 63.91f, 1f, 6f, 7f, 4f);
+        // ---------------- Fork 1 SAFE: out to the left, bridges, hops, a ramp
+        Bridge("Safe1_Bridge1", -7f, 88f, -22f, 88f, 5.5f, 3f, G.Easy);
+        Mesa("Safe1_A", -26f, 88f, 8f, 8f, 5.5f, G.Easy);
+        Bridge("Safe1_Bridge2", -26f, 92f, -26f, 108f, 5.5f, 3f, G.Easy);
+        Mesa("Safe1_B", -26f, 113f, 8f, 10f, 5.5f, G.Easy);
+        Mesa("Safe1_C", -26f, 127.5f, 8f, 8f, 5.5f, G.Easy);      // gap 5.5
+        Mesa("Safe1_D", -26f, 141f, 8f, 8f, 5.5f, G.Easy);        // gap 5.5
+        Ramp("Safe1_Ramp", -26f, 145f, 5.5f, -26f, 157f, 6f, 3f, false, false, G.Easy);
+        Mesa("Safe1_E", -26f, 165f, 8f, 16f, 6f, G.Easy);
+        Bridge("Safe1_Bridge3", -22f, 170f, -7f, 170f, 6f, 3f, G.Easy);
 
-        // Gameplay
-        PlayerStart(0f, -4f, 0.0f);
-        Shrine(SprintShrinePrefab, -4f, -2f, 0.0f, 90f);
-        CheckpointAt(0.0f, 79.26f, 5.0f);
-        CheckpointAt(0.0f, 157.92f, 5.0f);
-        CheckpointAt(0.0f, 182.01999999999998f, 14.0f);
-        PortalGate(0.0f, 281.66f, 12.5f, 0f, "Forest_1");
+        // ---------------- Merge 1, then the spiral climb up the spire (ledges stuck to its walls)
+        Mesa("Merge1", 0f, 172f, 14f, 14f, 6f, G.Shared);
+        Mesa("Spire", 0f, 197f, 16f, 16f, 18f, G.Shared);         // its top is Fork 2
+        Bridge("SpireBridge", -4.5f, 179f, -4.5f, 186f, 6f, 3f, G.Shared);
+        Ledge("Spire1", -4.5f, 187.5f, 3f, 3f, 7.2f, G.Shared);   // south face, each ledge up 1.2
+        Ledge("Spire2", 0f, 187.5f, 3f, 3f, 8.4f, G.Shared);      // gap 1.5
+        Ledge("Spire3", 4.5f, 187.5f, 3f, 3f, 9.6f, G.Shared);    // gap 1.5
+        Ledge("Spire4", 9.5f, 190.5f, 3f, 3f, 10.8f, G.Shared);   // east face, gap 2
+        Ledge("Spire5", 9.5f, 196f, 3f, 3f, 12f, G.Shared);       // gap 2.5
+        Ledge("Spire6", 9.5f, 201.5f, 3f, 3f, 13.2f, G.Shared);   // gap 2.5
+        Ledge("Spire7", 5f, 206.5f, 3f, 3f, 14.4f, G.Shared);     // north face, gap 2.5
+        Ledge("Spire8", 0.5f, 206.5f, 3f, 3f, 15.6f, G.Shared);   // gap 1.5
+        Ledge("Spire9", -4f, 206.5f, 3f, 3f, 16.8f, G.Shared);    // gap 1.5, then up 1.2 onto the top
 
-        // Decoration
-        Tree("tree-pine-snow", -5.40f, -5.40f, 0.0f, 3.02f, 180f);
-        Tree("tree-pine-snow", 5.40f, 5.40f, 0.0f, 2.91f, 180f);
-        Prop("stones", 5.80f, -5.80f, 0.0f, 1.6f, 90f);
-        Prop("rocks", 3.00f, 39.91f, 1.0f, 1.4f, 180f);
-        Tree("tree-pine-snow", -4.40f, 74.86f, 5.0f, 2.66f, 180f);
-        Tree("tree-pine-snow", 4.40f, 83.66f, 5.0f, 2.92f, 0f);
-        Prop("rocks", 4.80f, 74.46f, 5.0f, 1.6f, 90f);
-        Prop("rocks", 2.00f, 114.09f, 4.5f, 1.4f, 270f);
-        Tree("tree-pine-snow", -5.40f, 163.32f, 5.0f, 2.85f, 90f);
-        Tree("tree-pine-snow", 5.40f, 152.52f, 5.0f, 3.31f, 90f);
-        Prop("rocks", 5.80f, 163.72f, 5.0f, 1.6f, 270f);
-        Tree("tree-pine-snow", -7.40f, 174.62f, 14.0f, 2.91f, 0f);
-        Tree("tree-pine-snow", 7.40f, 189.42f, 14.0f, 3.18f, 90f);
-        Tree("tree-snow", -5.40f, 273.26f, 12.5f, 3.29f, 270f);
-        Tree("tree-pine-snow", 5.40f, 284.06f, 12.5f, 2.85f, 180f);
-        Prop("stones", 5.80f, 272.86f, 12.5f, 1.6f, 180f);
-        Prop("rocks", -24.07f, 227.83f, 12.83f, 1.4f, 90f);
-        Prop("rocks", -27.93f, 250.99f, 12.67f, 1.4f, 90f);
-        Prop("stones", -24.07f, 262.57f, 12.58f, 1.4f, 180f);
+        // ---------------- Fork 2 FAST: leap off the spire down to the pillars, two thin-ice plates, climb back up
+        Pillar("Fast2_Pillar1", 0f, 215.6f, 2.2f, 16.5f, G.Hard); // gap 9.5, DOWN 1.5 (the leap of faith)
+        Pillar("Fast2_Pillar2", 0f, 225.2f, 2.2f, 16.5f, G.Hard); // gap 7.4
+        ThinIce("Fast2_ThinPlate1", 0f, 235f, 3f, 3f, 16.5f, true, G.Hard);  // gap 7.2
+        Pillar("Fast2_Pillar3", 0f, 244.9f, 2.2f, 16.5f, G.Hard); // gap 7.3
+        ThinIce("Fast2_ThinPlate2", 0f, 254.5f, 3f, 3f, 16.5f, true, G.Hard);// gap 7
+        Pillar("Fast2_Pillar4", 0f, 264.2f, 2.2f, 17f, G.Hard);   // gap 7.1, up 0.5
+        Pillar("Fast2_Pillar5", 0f, 273.5f, 2.2f, 17.5f, G.Hard); // gap 7.1, up 0.5
+        Mesa("Fast2_Step", 0f, 280.6f, 3f, 3f, 18f, G.Hard);      // gap 4.5, up 0.5, then gap 3.4 to the portal
 
-        FrozenLake(-69.5f, 68.5f, -47f, 325.66f, -12f);
+        // ---------------- Fork 2 MAIN: off the north-east corner, an ice beam, a thin-ice bridge
+        Mesa("Main2_A", 13f, 209f, 5f, 5f, 18f, G.Main);          // gap 2.9 (diagonal hop off the corner)
+        Mesa("Main2_B", 16f, 220f, 5f, 5f, 18f, G.Main);          // gap 6
+        IceMesa("Main2_IceBeam", 16f, 234.5f, 4f, 14f, 18f, G.Main); // gap 5
+        Mesa("Main2_C", 16f, 249f, 4f, 4f, 18f, G.Main);          // gap 5.5 (jumping off ice)
+        Mesa("Main2_D", 16f, 260.7f, 4f, 6f, 18f, G.Main);        // gap 6.7
+        ThinIce("Main2_ThinBridge", 16f, 265.7f, 3f, 4f, 18f, false, G.Main);
+        Mesa("Main2_E", 16f, 270.7f, 4f, 6f, 18f, G.Main);
+        Mesa("Main2_F", 16f, 285.4f, 6f, 10f, 18f, G.Main);       // gap 6.7, then gap 6 west to the portal
+
+        // ---------------- Fork 2 SAFE: out to the left along rampart bridges, a walled ice patch
+        Bridge("Safe2_Bridge1", -8f, 197f, -22f, 197f, 18f, 3f, G.Easy);
+        Mesa("Safe2_A", -26f, 197f, 8f, 8f, 18f, G.Easy);
+        Bridge("Safe2_Bridge2", -26f, 201f, -26f, 216f, 18f, 3f, G.Easy);
+        Mesa("Safe2_B", -26f, 221f, 8f, 10f, 18f, G.Easy);
+        Mesa("Safe2_C", -26f, 235.5f, 8f, 8f, 18f, G.Easy);       // gap 5.5
+        Mesa("Safe2_D", -26f, 249f, 8f, 8f, 18f, G.Easy);         // gap 5.5
+        Bridge("Safe2_Bridge3", -26f, 253f, -26f, 268f, 18f, 3f, G.Easy);
+        IceMesa("Safe2_Ice", -26f, 274f, 8f, 12f, 18f, G.Easy);
+        Wall("Safe2_Ice Wall L", -29.5f, 274f, 1f, 12f, 19.4f);
+        Wall("Safe2_Ice Wall R", -22.5f, 274f, 1f, 12f, 19.4f);
+        Mesa("Safe2_E", -26f, 289.5f, 8f, 8f, 18f, G.Easy);       // gap 5.5
+        Bridge("Safe2_Bridge4", -22f, 290f, -7f, 290f, 18f, 3f, G.Easy);
+
+        Mesa("PortalIsland", 0f, 292.5f, 14f, 14f, 18f, G.Shared);
+
+        // ---------------- Gameplay
+        PlayerStart(0f, -4f, 0f);
+        Shrine(SprintShrinePrefab, -4f, -2f, 0f, 90f);
+        CheckpointAt(0f, 88f, 5.5f, 14f, 14f);     // Fork 1
+        CheckpointAt(0f, 172f, 6f, 14f, 14f);      // Merge 1
+        CheckpointAt(0f, 197f, 18f, 16f, 16f);     // Fork 2 (top of the spire)
+        PortalGate(0f, 296f, 18f, 0f, "Forest_1");
+        DoubleJumpSpot(4f, 295f, 18f);
+
+        Sign("FAST\nROUTE", -2.5f, 93.5f, 5.5f, 0f, FastColor);
+        Sign("MAIN ROUTE\n-->", 5f, 92.5f, 5.5f, 0f, MainColor);
+        Sign("<--\nSAFE ROUTE", -5f, 91.5f, 5.5f, 0f, SafeColor);
+        Sign("FAST\nROUTE", 2.5f, 203f, 18f, 0f, FastColor);           // kept clear of where the spiral climb arrives
+        Sign("MAIN ROUTE\n-->", 6.5f, 199f, 18f, 0f, MainColor);       // kept clear of the run to the north-east corner
+        Sign("<--\nSAFE ROUTE", -6f, 200.5f, 18f, 0f, SafeColor);
+
+        // ---------------- Decoration
+        Tree("tree-pine-snow", -5.5f, -5.5f, 0f, 3f, 180f);
+        Tree("tree-pine-snow", 5.5f, -5.5f, 0f, 2.9f, 90f);
+        Prop("stones", 5.8f, 5.8f, 0f, 1.6f, 90f);
+        Tree("tree-pine-snow", -3.5f, 47f, 5f, 2.7f, 0f);
+        Tree("tree-pine-snow", 3.5f, 53f, 5f, 2.6f, 90f);
+        Tree("tree-pine-snow", -5.5f, 82.5f, 5.5f, 2.7f, 180f);
+        Tree("tree-snow", 5.5f, 82.5f, 5.5f, 2.9f, 0f);
+        Tree("tree-pine-snow", -28.5f, 170f, 6f, 2.6f, 90f);
+        Tree("tree-pine-snow", 5.5f, 177.5f, 6f, 2.8f, 0f);
+        Prop("rocks", 4.5f, 167f, 6f, 1.6f, 270f);
+        Tree("tree-pine-snow", -6f, 191f, 18f, 3.2f, 0f);
+        Tree("tree-pine-snow", 6f, 191f, 18f, 3f, 90f);
+        Prop("rocks", -29f, 221f, 18f, 1.4f, 90f);
+        Tree("tree-snow", -5.5f, 298f, 18f, 3.2f, 270f);
+        Tree("tree-pine-snow", 5.5f, 298.5f, 18f, 2.9f, 180f);
 
         return EndScene("Ice_3");
     }
