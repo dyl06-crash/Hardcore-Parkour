@@ -23,7 +23,7 @@ public class MainMenu : MonoBehaviour
     public Button confirmYesButton;
     public Button confirmNoButton;
 
-    [Header("Hint line (\"Settings are coming soon\")")]
+    [Header("Hint line (short message under the buttons)")]
     public CanvasGroup hint;
     public TextMeshProUGUI hintText;
 
@@ -38,8 +38,10 @@ public class MainMenu : MonoBehaviour
     public AudioClip backSound;
 
     bool busy;
-    float musicVolume = 1f;
+    float musicBase = 1f;  // volumes set in the scene, before the Settings sliders scale them
+    float sfxBase = 1f;
     Coroutine hintRoutine;
+    SettingsMenu settings;
 
     void Awake()
     {
@@ -50,7 +52,13 @@ public class MainMenu : MonoBehaviour
 
         if (confirmYesButton != null) confirmYesButton.onClick.AddListener(OnConfirmYes);
         if (confirmNoButton != null) confirmNoButton.onClick.AddListener(CloseConfirm);
+
+        if (music != null) musicBase = music.volume;
+        if (sfx != null) sfxBase = sfx.volume;
     }
+
+    void OnEnable() => GameSettings.Changed += ApplyVolumes;
+    void OnDisable() => GameSettings.Changed -= ApplyVolumes;
 
     void Start()
     {
@@ -66,7 +74,12 @@ public class MainMenu : MonoBehaviour
 
         if (confirmPanel != null) confirmPanel.SetActive(false);
         if (hint != null) hint.alpha = 0f;
-        if (music != null) musicVolume = music.volume;
+        ApplyVolumes();
+
+        // Settings screen, styled like the New Game confirmation box
+        settings = SettingsMenu.Create(transform, MakeSettingsTheme());
+        settings.Closed += OnSettingsClosed;
+        if (fader != null) fader.transform.SetAsLastSibling(); // the fade stays on top of everything
 
         Select(hasSave ? continueButton : newGameButton);
 
@@ -79,6 +92,13 @@ public class MainMenu : MonoBehaviour
 
     void Update()
     {
+        // Esc (or B on a gamepad) closes Settings
+        if (settings != null && settings.IsOpen)
+        {
+            if (CancelPressed()) settings.Close();
+            return;
+        }
+
         // Esc (or B on a gamepad) backs out of the confirmation box
         if (confirmPanel != null && confirmPanel.activeSelf && CancelPressed())
             CloseConfirm();
@@ -106,7 +126,14 @@ public class MainMenu : MonoBehaviour
     {
         if (busy) return;
         Play(clickSound);
-        ShowHint("Settings are coming soon");
+        settings.Open();
+        if (fader != null) fader.transform.SetAsLastSibling();
+    }
+
+    void OnSettingsClosed()
+    {
+        Play(backSound);
+        Select(settingsButton);
     }
 
     void OnExit()
@@ -176,7 +203,7 @@ public class MainMenu : MonoBehaviour
         {
             float k = Mathf.SmoothStep(0f, 1f, t / fadeTime);
             fader.alpha = Mathf.Lerp(from, to, k);
-            if (fadeMusic && music != null) music.volume = Mathf.Lerp(musicVolume, 0f, k);
+            if (fadeMusic && music != null) music.volume = Mathf.Lerp(musicBase * GameSettings.MusicVolume, 0f, k);
             yield return null;
         }
         fader.alpha = to;
@@ -198,6 +225,46 @@ public class MainMenu : MonoBehaviour
         yield return new WaitForSecondsRealtime(1.8f);
         for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime) { hint.alpha = 1f - t / 0.5f; yield return null; }
         hint.alpha = 0f;
+    }
+
+    /// Music / Effects sliders scale the volumes the scene was built with.
+    void ApplyVolumes()
+    {
+        if (busy) return; // don't fight the fade-out
+        if (music != null) music.volume = musicBase * GameSettings.MusicVolume;
+        if (sfx != null) sfx.volume = sfxBase * GameSettings.SfxVolume;
+    }
+
+    /// Cream box, ink text and leaf-green highlights, matching the rest of the main menu.
+    SettingsTheme MakeSettingsTheme()
+    {
+        Color cream = new Color(0.98f, 0.96f, 0.88f);
+        Color sage = new Color(0.84f, 0.9f, 0.8f);
+        Color ink = new Color(0.09f, 0.22f, 0.16f);
+        Color leaf = new Color(0.55f, 0.85f, 0.5f);
+        Color leafDark = new Color(0.4f, 0.7f, 0.42f);
+
+        var fx = continueButton.GetComponent<MenuButtonFx>();
+        return new SettingsTheme
+        {
+            overlay = new Color(0f, 0f, 0f, 0.55f),
+            panel = cream,
+            title = ink,
+            text = ink,
+            section = new Color(0.25f, 0.5f, 0.3f),
+            rowSelected = new Color(leaf.r, leaf.g, leaf.b, 0.35f),
+            track = new Color(ink.r, ink.g, ink.b, 0.15f),
+            fill = leafDark,
+            handle = ink,
+            handleSelected = new Color(0.22f, 0.48f, 0.3f),
+            button = sage,
+            buttonHover = leaf,
+            buttonPressed = leafDark,
+            buttonText = ink,
+            sprite = continueButton.image != null ? continueButton.image.sprite : null, // the menu's rounded box
+            sfx = sfx,
+            changeSound = fx != null ? fx.hoverSound : null,
+        };
     }
 
     void Select(Button button)

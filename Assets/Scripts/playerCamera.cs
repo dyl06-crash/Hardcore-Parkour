@@ -12,6 +12,7 @@ public class PlayerCamera : MonoBehaviour
     public float maxLookAngle = 89f;
 
     InputAction lookAction;
+    Camera cam;
     float yaw;
     float pitch;
 
@@ -31,6 +32,22 @@ public class PlayerCamera : MonoBehaviour
     {
         yaw = playerBody.eulerAngles.y;
         LockCursor(true);
+
+        //Field of view comes from the Settings menu (also updates live while paused)
+        cam = GetComponent<Camera>();
+        if (cam == null) { cam = GetComponentInChildren<Camera>(); }
+        ApplySettings();
+        GameSettings.Changed += ApplySettings;
+    }
+
+    private void OnDestroy()
+    {
+        GameSettings.Changed -= ApplySettings;
+    }
+
+    private void ApplySettings()
+    {
+        if (cam != null) { cam.fieldOfView = GameSettings.FieldOfView; }
     }
 
     private void OnEnable()
@@ -54,7 +71,9 @@ public class PlayerCamera : MonoBehaviour
         if (Cursor.lockState != CursorLockMode.Locked) { return; }
 
         //Mouse delta is already "per frame" so no need to multiply by Time.deltaTime
-        Vector2 look = lookAction.ReadValue<Vector2>() * mouseSensitivity;
+        //GameSettings.MouseSensitivity is the multiplier from the Settings menu (1 = unchanged)
+        Vector2 look = lookAction.ReadValue<Vector2>() * mouseSensitivity * GameSettings.MouseSensitivity;
+        if (GameSettings.InvertY) { look.y = -look.y; }
         yaw += look.x;
         pitch = Mathf.Clamp(pitch - look.y, -maxLookAngle, maxLookAngle);
 
