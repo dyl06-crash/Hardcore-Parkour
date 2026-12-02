@@ -32,6 +32,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Ice/Ice_3.unity
     guid: 19bb5a22dc373664eae4e6dad277283c
+  - enabled: 1
+    path: Assets/Scenes/Cliffside/Cliff_1.unity
+    guid: 1e2e5333331a1574ab9c25bac4675d55
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: ff4fec46609521e409754857306fb5dd, type: 2}

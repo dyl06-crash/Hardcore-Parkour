@@ -55,6 +55,11 @@ public static partial class IceLevelBuilder
     static Material iceMat, portalMat;
     static System.Random rng;
 
+    // Which Kenney block family the pieces use: "snow" for the Icy Kingdom, "grass" for the Cliffside.
+    // Block("large") gives "block-snow-large" or "block-grass-large", so the same building code works for both worlds.
+    static string blockStyle = "snow";
+    static string Block(string kind) => "block-" + blockStyle + "-" + kind;
+
     [MenuItem("Tools/Hardcore Parkour/Build Ice Levels")]
     public static void BuildAll()
     {
@@ -67,6 +72,7 @@ public static partial class IceLevelBuilder
             return;
         }
 
+        blockStyle = "snow";   // the Cliffside builder switches this to grass, so set it back for the ice levels
         models.Clear(); modelBounds.Clear(); missing.Clear();
         EnsureFolder(SceneFolder);
         iceMat = MakeMaterial(MaterialFolder + "/IceSurface.mat", new Color(0.66f, 0.86f, 0.97f), 0.9f, 0f);
@@ -175,8 +181,8 @@ public static partial class IceLevelBuilder
         var p = Piece(name, x, z, top, GroupFor(g));
         float h = top - LakeTop + 0.5f;                 // reaches just under the lake surface
         AddBox(p.gameObject, w, h, d);                  // solid all the way down: a short jump hits the cliff face
-        Seamless(p, "block-snow-large", w, d, -1f, 1f, MaxTile, null);
-        StraightBody(p, "block-snow-large-tall", w - 0.15f, d - 0.15f, -1f, h - 1f, 6f, BodyTile, null);
+        Seamless(p, Block("large"), w, d, -1f, 1f, MaxTile, null);
+        StraightBody(p, Block("large-tall"), w - 0.15f, d - 0.15f, -1f, h - 1f, 6f, BodyTile, null);
         Grow(x, z, w, d);
     }
 
@@ -193,7 +199,7 @@ public static partial class IceLevelBuilder
         const float rise = 0.05f;                      // ice sits 5 cm above the snow so the player's ground check hits it first
         var p = Piece(name, x, z, top + rise, GroupFor(g));
         AddBox(p.gameObject, w, 0.3f, d);
-        Seamless(p, "block-snow-low-large", w, d, -0.3f, 0.3f, MaxTile, iceMat);
+        Seamless(p, Block("low-large"), w, d, -0.3f, 0.3f, MaxTile, iceMat);
         p.gameObject.AddComponent<IceSurface>();
     }
 
@@ -203,8 +209,8 @@ public static partial class IceLevelBuilder
         var p = Piece(name, x, z, top, wallGroup);
         float h = top - LakeTop + 0.5f;
         AddBox(p.gameObject, w, h, d);
-        Seamless(p, "block-snow-large", w, d, -1f, 1f, MaxTile, null);
-        StraightBody(p, "block-snow-large-tall", w - 0.15f, d - 0.15f, -1f, h - 1f, 6f, BodyTile, null);
+        Seamless(p, Block("large"), w, d, -1f, 1f, MaxTile, null);
+        StraightBody(p, Block("large-tall"), w - 0.15f, d - 0.15f, -1f, h - 1f, 6f, BodyTile, null);
         Grow(x, z, w, d);
     }
 
@@ -213,7 +219,7 @@ public static partial class IceLevelBuilder
     {
         var p = Piece(name, x, z, top, GroupFor(g));
         AddBox(p.gameObject, w, 0.5f, d);
-        Seamless(p, "block-snow-low-large", w, d, -0.5f, 0.5f, MaxTile, null);
+        Seamless(p, Block("low-large"), w, d, -0.5f, 0.5f, MaxTile, null);
     }
 
     // Hexagon snow pillar, diam wide, rising from the lake. Used for the fast routes' stepping stones.
@@ -222,16 +228,16 @@ public static partial class IceLevelBuilder
         var p = Piece(name, x, z, top, GroupFor(g));
         float h = top - LakeTop + 0.5f;
         AddBox(p.gameObject, diam, h, diam);
-        Bounds b = ModelBounds("block-snow-hexagon");
+        Bounds b = ModelBounds(Block("hexagon"));
         float s = b.size.x > 0 ? diam / Mathf.Min(b.size.x, b.size.z) : 1f;
-        Spawn("block-snow-hexagon", p, new Vector3(0, -1f, 0), new Vector3(b.size.x * s, 1f, b.size.z * s), 0f);
+        Spawn(Block("hexagon"), p, new Vector3(0, -1f, 0), new Vector3(b.size.x * s, 1f, b.size.z * s), 0f);
 
         // body: stacked hexagons, each one tucked into the one above so no snow rings show
         float body = h - 1f;
         int ny = Mathf.Max(1, Mathf.CeilToInt(body / 4f));
         float th = body / ny;
         for (int i = 0; i < ny; i++)
-            Spawn("block-snow-hexagon", p, new Vector3(0, -1f - th * (i + 1), 0),
+            Spawn(Block("hexagon"), p, new Vector3(0, -1f - th * (i + 1), 0),
                   new Vector3(b.size.x * s * 0.9f, th + Tuck, b.size.z * s * 0.9f), 0f);
         Grow(x, z, diam, diam);
     }
@@ -244,7 +250,7 @@ public static partial class IceLevelBuilder
         var p = Piece(name, x, z, top, GroupFor(g));
         p.gameObject.isStatic = false;
         AddBox(p.gameObject, w, 0.5f, d);
-        var visual = Spawn("block-snow-low-large", p, new Vector3(0, -0.5f, 0), new Vector3(w, 0.5f, d), 0f);
+        var visual = Spawn(Block("low-large"), p, new Vector3(0, -0.5f, 0), new Vector3(w, 0.5f, d), 0f);
         if (visual != null) { SetMaterial(visual, iceMat); SetStatic(visual, false); }
         var dp = p.gameObject.AddComponent<DisappearingPlatform>();
         dp.mode = DisappearingPlatform.Mode.OnTouch;
@@ -258,7 +264,7 @@ public static partial class IceLevelBuilder
             var spike = new GameObject(name + " Spike").transform;
             spike.SetParent(GroupFor(g), false);
             spike.position = new Vector3(x, top - 0.6f, z);
-            StraightBody(spike, "block-snow-narrow", 0.7f, 0.7f, 0f, top - 0.6f - LakeTop + 0.5f, 4f, MaxTile, iceMat);
+            StraightBody(spike, Block("narrow"), 0.7f, 0.7f, 0f, top - 0.6f - LakeTop + 0.5f, 4f, MaxTile, iceMat);
         }
         Grow(x, z, w, d);
     }
@@ -278,7 +284,7 @@ public static partial class IceLevelBuilder
         // and sits 2 cm lower so the two snow surfaces don't flicker where they overlap.
         float vw = alongZ ? w : w + 0.6f;
         float vd = alongZ ? d + 0.6f : d;
-        Seamless(p, "block-snow-low-large", vw, vd, -0.62f, 0.6f, MaxTile, null);
+        Seamless(p, Block("low-large"), vw, vd, -0.62f, 0.6f, MaxTile, null);
 
         // rope railings along both sides
         for (int side = -1; side <= 1; side += 2)
@@ -308,7 +314,7 @@ public static partial class IceLevelBuilder
         var p = Piece(name, (x1 + x2) / 2f, (z1 + z2) / 2f, (top1 + top2) / 2f, GroupFor(g));
         p.rotation = Quaternion.LookRotation(b - a);    // tilt it so its forward runs up (or down) the slope
         AddBox(p.gameObject, width, 0.6f, slopeLength);
-        Seamless(p, "block-snow-low-large", width, slopeLength + 0.6f, -0.62f, 0.6f, MaxTile, icy ? iceMat : null);
+        Seamless(p, Block("low-large"), width, slopeLength + 0.6f, -0.62f, 0.6f, MaxTile, icy ? iceMat : null);
         if (icy) p.gameObject.AddComponent<IceSurface>();
 
         if (walls)
@@ -321,7 +327,7 @@ public static partial class IceLevelBuilder
                 wall.gameObject.layer = groundLayer;
                 wall.gameObject.isStatic = true;
                 AddBox(wall.gameObject, 1f, 1.8f, slopeLength);
-                Seamless(wall, "block-snow-large", 1f, slopeLength + 0.6f, -1.8f, 1.8f, MaxTile, null);
+                Seamless(wall, Block("large"), 1f, slopeLength + 0.6f, -1.8f, 1.8f, MaxTile, null);
             }
         }
 
@@ -366,7 +372,7 @@ public static partial class IceLevelBuilder
         post.SetParent(parent, false);
         post.position = new Vector3(x, topY, z);
         post.gameObject.isStatic = true;
-        StraightBody(post, "block-snow-large-tall", width, width, 0f, topY - LakeTop + 0.5f, 4f, MaxTile, null);
+        StraightBody(post, Block("large-tall"), width, width, 0f, topY - LakeTop + 0.5f, 4f, MaxTile, null);
     }
 
     static Transform Piece(string name, float x, float z, float top, Transform parent)
@@ -483,7 +489,7 @@ public static partial class IceLevelBuilder
         float x0 = minX - pad, x1 = maxX + pad, z0 = minZ - pad, z1 = maxZ + pad;
         float w = x1 - x0, d = z1 - z0;
         var center = new Vector3((x0 + x1) / 2f, LakeTop, (z0 + z1) / 2f);
-        var lake = Spawn("block-snow-low-large", lakeGroup, center - new Vector3(0, 0.5f, 0), new Vector3(w, 0.5f, d), 0f);
+        var lake = Spawn(Block("low-large"), lakeGroup, center - new Vector3(0, 0.5f, 0), new Vector3(w, 0.5f, d), 0f);
         if (lake != null) SetMaterial(lake, iceMat);
 
         // a ring of snowy shore with trees, well away from the routes
@@ -568,18 +574,18 @@ public static partial class IceLevelBuilder
 
         for (int side = -1; side <= 1; side += 2)
         {
-            var post = Spawn("block-snow-narrow", gate.transform, Vector3.zero, new Vector3(0.7f, 3.6f, 0.7f), 0f);
+            var post = Spawn(Block("narrow"), gate.transform, Vector3.zero, new Vector3(0.7f, 3.6f, 0.7f), 0f);
             if (post != null)
             {
                 post.transform.localPosition += new Vector3(side * 1.45f, 0, 0);
-                FitBox(post, "block-snow-narrow");
+                FitBox(post, Block("narrow"));
             }
         }
-        var lintel = Spawn("block-snow-long", gate.transform, Vector3.zero, new Vector3(3.9f, 0.6f, 0.9f), 0f);
+        var lintel = Spawn(Block("long"), gate.transform, Vector3.zero, new Vector3(3.9f, 0.6f, 0.9f), 0f);
         if (lintel != null)
         {
             lintel.transform.localPosition += new Vector3(0, 3.6f, 0);
-            FitBox(lintel, "block-snow-long");
+            FitBox(lintel, Block("long"));
         }
 
         var portal = GameObject.CreatePrimitive(PrimitiveType.Cube);
