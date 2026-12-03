@@ -137,6 +137,7 @@ public static partial class IceLevelBuilder
     static string EndScene(string sceneName)
     {
         FrozenLake();
+        LevelPolish.Apply(LevelPolish.World.Ice, root, LakeTop);   // post-processing, snow, backdrop, props, music, footsteps
         string path = SceneFolder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
         return path;
