@@ -338,7 +338,7 @@ public static partial class ForestLevelBuilder
         CheckpointAt(31f, 23f, 11f, 10f, 10f);       // easy (E12 Maple)
         CheckpointAt(-12f, 2f, 7.2f, 6f, 6f);        // hard (H3 Birch)
         Shrine(DashShrinePrefab, 47f, -5f, 17.6f, 230f);   // Dash: the ability found in the Forest world
-        PortalGate(43f, 1f, 17.6f, 90f, "MovementTest");
+        PortalGate(43f, 1f, 17.6f, 90f, "Cliffs_1");   // on to the Cliffs world
 
         // ================= Decoration
         Prop("hedge", -36.5f, 11f, 2.2f, 2.4f, 0f);  // the bush on the stub beside the Elder Tree (jump into it)
