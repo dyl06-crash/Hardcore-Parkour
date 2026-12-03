@@ -112,6 +112,7 @@ public static partial class ForestLevelBuilder
 
     static string EndScene(string sceneName)
     {
+        LevelPolish.Apply(LevelPolish.World.Forest, root, FloorY);   // post-processing, fireflies, backdrop, props, music, footsteps
         string path = SceneFolder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
         return path;
