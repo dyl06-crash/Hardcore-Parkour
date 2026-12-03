@@ -134,6 +134,7 @@ public static partial class CliffLevelBuilder
 
     static string EndScene(string sceneName)
     {
+        LevelPolish.Apply(LevelPolish.World.Cliffs, root, FloorY);   // post-processing, dust, backdrop, props, music, footsteps
         string path = SceneFolder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
         return path;
