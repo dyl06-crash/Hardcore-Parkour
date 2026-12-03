@@ -1,0 +1,551 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+/// <summary>
+/// The finishing pass every level builder (Ice, Forest, Cliffs) runs just before it saves a scene.
+/// It only adds looks and sound, never anything you can stand on, so it can't change how a level plays.
+///
+///   - Post-processing: a global Volume with a colour grade per world (tonemapping, bloom, colour, vignette)
+///     and post-processing + anti-aliasing turned on for the player's camera.
+///   - Weather that follows the player: snow (Ice), pollen, drifting leaves and fireflies (Forest), dust (Cliffs).
+///   - A backdrop all round the level: snowy peaks, green hills under blue mountains, or desert mesas, standing on
+///     a ground plane that reaches the horizon, with the fog pushed back so they fade into the distance.
+///   - Small Kenney props (grass, flowers, mushrooms, rocks) scattered along the edges of the bigger platforms.
+///     They have no colliders, so you walk through them.
+///   - Music for each world (from the NotJam music pack in Assets/Audio, on the Music volume slider) and
+///     Footsteps (snow / grass / stone / wood, from the Kenney Impact Sounds, on the Effects slider).
+///
+/// The looks are saved as assets in Assets/Settings/Polish (one Volume profile per world, plus a few materials).
+/// They are only made when missing, so you can tweak them in the Inspector and rebuilding keeps your changes.
+/// Delete one to get the default back.
+/// </summary>
+public static class LevelPolish
+{
+    public enum World { Ice, Forest, Cliffs }
+
+    const string Folder = "Assets/Settings/Polish";
+    const string ModelFolder = "Assets/Textures/Models/FBX format/";
+    const string SoundFolder = "Assets/Audio/Kenney Impact Sounds/";
+    const string MusicFolder = "Assets/Audio/NotJamMusicPack/Loopable/";
+
+    // One music track per world (swap the file names to change them)
+    const string IceMusic = "KleptoLindaMountainA_Loopable.wav";
+    const string ForestMusic = "KleptoLindaMountainB_Loopable.wav";
+    const string CliffsMusic = "DescendGameplay_Loopable.wav";
+
+    static readonly Dictionary<string, GameObject> models = new Dictionary<string, GameObject>();
+    static System.Random rng;
+
+    /// <summary>Call at the end of building a level, before saving the scene.
+    /// levelRoot = the level's root object, groundY = height of the floor far below the level.</summary>
+    public static void Apply(World world, Transform levelRoot, float groundY)
+    {
+        EnsureFolder(Folder);
+        rng = new System.Random(levelRoot.name.GetHashCode());
+
+        var polish = new GameObject("Polish (looks and sound)").transform;
+        polish.SetParent(levelRoot, false);
+
+        Bounds level = LevelBounds(levelRoot);
+        PostProcessing(world, polish);
+        Backdrop(world, polish, level, groundY);
+        Scatter(world, levelRoot, polish);
+        Weather(world);
+        Audio(world, polish);
+    }
+
+    // ------------------------------------------------------------------ post-processing
+
+    static void PostProcessing(World world, Transform parent)
+    {
+        var volume = new GameObject("Post Processing").AddComponent<Volume>();
+        volume.transform.SetParent(parent, false);
+        volume.isGlobal = true;
+        volume.priority = 10f;
+        volume.sharedProfile = Profile(world);
+
+        // turn post-processing and anti-aliasing on for the player's camera (an override on the prefab instance)
+        var player = Object.FindAnyObjectByType<PlayerMovement>();
+        var cam = player != null ? player.GetComponentInChildren<Camera>(true) : null;
+        if (cam != null)
+        {
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            data.antialiasingQuality = AntialiasingQuality.High;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(data);
+        }
+    }
+
+    static VolumeProfile Profile(World world)
+    {
+        string path = Folder + "/" + world + "Look.asset";
+        var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+        if (profile != null) return profile;
+
+        profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        AssetDatabase.CreateAsset(profile, path);
+
+        // per world: exposure, contrast, saturation, white balance (cool -, warm +), bloom, vignette, colour tint
+        float exposure = 0.1f, contrast = 12f, saturation = 12f, temperature = 0f, bloom = 0.55f, vignette = 0.25f;
+        Color tint = Color.white;
+        switch (world)
+        {
+            case World.Ice: exposure = 0.15f; contrast = 10f; saturation = 4f; temperature = -12f; bloom = 0.6f; tint = new Color(0.96f, 0.98f, 1f); break;
+            case World.Forest: exposure = 0.1f; contrast = 14f; saturation = 18f; temperature = 5f; bloom = 0.5f; tint = new Color(1f, 1f, 0.96f); break;
+            case World.Cliffs: exposure = 0.08f; contrast = 15f; saturation = 10f; temperature = 14f; bloom = 0.6f; vignette = 0.28f; tint = new Color(1f, 0.97f, 0.93f); break;
+        }
+
+        var tone = profile.Add<Tonemapping>(true);
+        tone.mode.Override(TonemappingMode.Neutral);
+
+        var b = profile.Add<Bloom>(true);
+        b.intensity.Override(bloom);
+        b.threshold.Override(0.95f);
+        b.scatter.Override(0.65f);
+
+        var color = profile.Add<ColorAdjustments>(true);
+        color.postExposure.Override(exposure);
+        color.contrast.Override(contrast);
+        color.saturation.Override(saturation);
+        color.colorFilter.Override(tint);
+
+        var wb = profile.Add<WhiteBalance>(true);
+        wb.temperature.Override(temperature);
+
+        var v = profile.Add<Vignette>(true);
+        v.intensity.Override(vignette);
+        v.smoothness.Override(0.45f);
+
+        foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
+        EditorUtility.SetDirty(profile);
+        AssetDatabase.SaveAssets();
+        return profile;
+    }
+
+    // ------------------------------------------------------------------ backdrop
+
+    static void Backdrop(World world, Transform parent, Bounds level, float groundY)
+    {
+        var group = new GameObject("Backdrop").transform;
+        group.SetParent(parent, false);
+        group.gameObject.isStatic = true;
+
+        Vector3 c = level.center;
+        float r0 = Mathf.Max(level.extents.x, level.extents.z) + 110f;   // first ring, well past the level
+
+        // ground all the way to the horizon (no collider; the death plane is far above it)
+        Color groundColor = world == World.Ice ? new Color(0.86f, 0.9f, 0.96f)
+                          : world == World.Forest ? new Color(0.25f, 0.38f, 0.22f)
+                          : new Color(0.8f, 0.63f, 0.45f);
+        var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        ground.name = "Horizon Ground";
+        Object.DestroyImmediate(ground.GetComponent<Collider>());
+        ground.transform.SetParent(group, false);
+        ground.transform.position = new Vector3(c.x, groundY - 0.6f, c.z);
+        float span = (r0 + 320f) * 2f / 10f;   // a Plane is 10 m across
+        ground.transform.localScale = new Vector3(span, 1f, span);
+        ground.GetComponent<MeshRenderer>().sharedMaterial = Mat(world + "Ground", groundColor, 0.05f);
+        ground.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+        ground.isStatic = true;
+
+        switch (world)
+        {
+            case World.Ice:
+                Ring(group, c, groundY, r0, 24, 55f, 110f, (p, s) => Peak(p, s, 1.15f, Mat("IcePeaks", new Color(0.92f, 0.95f, 1f), 0.25f)));
+                Ring(group, c, groundY, r0 + 110f, 20, 90f, 160f, (p, s) => Peak(p, s, 1.3f, Mat("IceFarPeaks", new Color(0.7f, 0.78f, 0.9f), 0.1f)));
+                break;
+            case World.Forest:
+                Ring(group, c, groundY, r0, 26, 40f, 85f, (p, s) => Hill(p, s, Mat("ForestHills", new Color(0.24f, 0.42f, 0.24f), 0.05f)));
+                Ring(group, c, groundY, r0 + 120f, 20, 90f, 150f, (p, s) => Peak(p, s, 1.2f, Mat("ForestFarPeaks", new Color(0.5f, 0.6f, 0.72f), 0.05f)));
+                break;
+            default:
+                var rock = Mat("CliffsMesas", new Color(0.8f, 0.58f, 0.42f), 0.05f);
+                Ring(group, c, groundY, r0, 22, 30f, 70f, (p, s) => Mesa(p, s, rock));
+                Ring(group, c, groundY, r0 + 120f, 18, 80f, 140f, (p, s) => Peak(p, s, 0.9f, Mat("CliffsFarPeaks", new Color(0.72f, 0.56f, 0.5f), 0.05f)));
+                break;
+        }
+
+        // push the fog back so the backdrop fades into it instead of vanishing
+        RenderSettings.fogStartDistance = 60f;
+        RenderSettings.fogEndDistance = r0 + 260f;
+    }
+
+    delegate GameObject Shape(Vector3 basePoint, float size);
+
+    /// count shapes round a ring of radius r (with some spread), each between minSize and maxSize
+    static void Ring(Transform parent, Vector3 c, float groundY, float r, int count, float minSize, float maxSize, Shape make)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float a = (i + (float)rng.NextDouble() * 0.6f) / count * Mathf.PI * 2f;
+            float dist = r + (float)rng.NextDouble() * 70f;
+            float size = Mathf.Lerp(minSize, maxSize, (float)rng.NextDouble());
+            var go = make(new Vector3(c.x + Mathf.Cos(a) * dist, groundY, c.z + Mathf.Sin(a) * dist), size);
+            go.transform.SetParent(parent, true);
+        }
+    }
+
+    /// Low-poly mountain: a cube standing on one corner, mostly buried, so its top corner is the peak.
+    static GameObject Peak(Vector3 basePoint, float size, float steep, Material mat)
+    {
+        var holder = new GameObject("Peak");
+        holder.transform.position = basePoint;
+        holder.transform.localScale = new Vector3(1f, steep, 1f);
+        var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(cube.GetComponent<Collider>());
+        cube.transform.SetParent(holder.transform, false);
+        cube.transform.localRotation = Quaternion.AngleAxis((float)rng.NextDouble() * 120f, Vector3.up)
+                                     * Quaternion.FromToRotation(new Vector3(1f, 1f, 1f), Vector3.up);
+        cube.transform.localScale = Vector3.one * size;
+        cube.transform.localPosition = new Vector3(0, size * 0.15f, 0);   // peak ends up about 1 x size above the ground
+        Finish(cube, mat);
+        holder.isStatic = true;
+        return holder;
+    }
+
+    /// Rounded green hill: a flattened sphere, half buried.
+    static GameObject Hill(Vector3 basePoint, float size, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = "Hill";
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        go.transform.position = basePoint;
+        go.transform.localScale = new Vector3(size * 1.6f, size * 0.7f, size * 1.3f);
+        go.transform.rotation = Quaternion.AngleAxis((float)rng.NextDouble() * 180f, Vector3.up);
+        Finish(go, mat);
+        return go;
+    }
+
+    /// Flat-topped desert mesa with a smaller cap on top.
+    static GameObject Mesa(Vector3 basePoint, float size, Material mat)
+    {
+        var holder = new GameObject("Mesa");
+        holder.transform.position = basePoint;
+        holder.transform.rotation = Quaternion.AngleAxis((float)rng.NextDouble() * 90f, Vector3.up);
+        float h = size * (0.6f + (float)rng.NextDouble() * 0.7f);
+        Block(holder.transform, new Vector3(0, h / 2f, 0), new Vector3(size * 1.3f, h, size), mat);
+        Block(holder.transform, new Vector3(size * 0.1f, h + size * 0.08f, 0), new Vector3(size * 0.8f, size * 0.16f, size * 0.7f), mat);
+        holder.isStatic = true;
+        return holder;
+    }
+
+    static void Block(Transform parent, Vector3 localCenter, Vector3 size, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localCenter;
+        go.transform.localScale = size;
+        Finish(go, mat);
+    }
+
+    static void Finish(GameObject go, Material mat)
+    {
+        var r = go.GetComponent<MeshRenderer>();
+        r.sharedMaterial = mat;
+        r.shadowCastingMode = ShadowCastingMode.Off;   // too far away to need shadows
+        go.isStatic = true;
+    }
+
+    // ------------------------------------------------------------------ scattered props
+
+    struct PropKind { public string model; public float min, max; public PropKind(string m, float a, float b) { model = m; min = a; max = b; } }
+
+    static void Scatter(World world, Transform levelRoot, Transform parent)
+    {
+        PropKind[] kinds;
+        float perArea; int maxEach;
+        switch (world)
+        {
+            case World.Ice:
+                kinds = new[] { new PropKind("rocks", 0.7f, 1.2f), new PropKind("stones", 0.6f, 1f) };
+                perArea = 1f / 30f; maxEach = 3; break;
+            case World.Forest:
+                kinds = new[] { new PropKind("grass", 1f, 1.6f), new PropKind("grass", 1f, 1.6f), new PropKind("flowers", 0.9f, 1.3f),
+                                new PropKind("flowers-tall", 0.8f, 1.1f), new PropKind("mushrooms", 0.8f, 1.2f), new PropKind("plant", 0.8f, 1.2f) };
+                perArea = 1f / 10f; maxEach = 8; break;
+            default:
+                kinds = new[] { new PropKind("rocks", 0.6f, 1.1f), new PropKind("stones", 0.6f, 1f), new PropKind("plant", 0.7f, 1f),
+                                new PropKind("grass", 0.8f, 1.2f) };
+                perArea = 1f / 16f; maxEach = 5; break;
+        }
+
+        var group = new GameObject("Scattered Props").transform;
+        group.SetParent(parent, false);
+        group.gameObject.isStatic = true;
+
+        foreach (var box in levelRoot.GetComponentsInChildren<BoxCollider>())
+        {
+            if (!IsPlatform(box)) continue;
+            float w = box.size.x * box.transform.lossyScale.x, d = box.size.z * box.transform.lossyScale.z;
+            int n = Mathf.Min(maxEach, Mathf.FloorToInt(w * d * perArea));
+            Vector3 top = box.transform.position;
+            for (int i = 0; i < n; i++)
+            {
+                // along the edges (a band 0.35 - 1.1 m in from the rim), so the middle stays clear
+                float inset = 0.35f + (float)rng.NextDouble() * 0.75f;
+                float t = (float)rng.NextDouble() - 0.5f;
+                Vector3 local;
+                switch (rng.Next(4))
+                {
+                    case 0: local = new Vector3(t * (w - 2f * inset), 0, d / 2f - inset); break;
+                    case 1: local = new Vector3(t * (w - 2f * inset), 0, -d / 2f + inset); break;
+                    case 2: local = new Vector3(w / 2f - inset, 0, t * (d - 2f * inset)); break;
+                    default: local = new Vector3(-w / 2f + inset, 0, t * (d - 2f * inset)); break;
+                }
+                var k = kinds[rng.Next(kinds.Length)];
+                float s = Mathf.Lerp(k.min, k.max, (float)rng.NextDouble());
+                Prop(k.model, group, top + box.transform.rotation * local, s, rng.Next(4) * 90f + (float)rng.NextDouble() * 20f);
+            }
+        }
+    }
+
+    /// A walkable piece made by the builders: a static, solid box on the Ground layer whose pivot is its top face,
+    /// at least 3.5 m both ways, that isn't a bridge, a wall or part of a tunnel roof.
+    static bool IsPlatform(BoxCollider box)
+    {
+        var go = box.gameObject;
+        if (box.isTrigger || !go.isStatic || go.layer != LayerMask.NameToLayer("Ground")) return false;
+        if (Mathf.Abs(box.center.y + box.size.y / 2f) > 0.01f) return false;           // pivot must be on the top face
+        if (box.size.x < 3.5f || box.size.z < 3.5f) return false;
+        if (go.transform.rotation != Quaternion.identity) return false;
+        string n = go.name;
+        foreach (string skip in new[] { "Bridge", "Plank", "Boardwalk", "Ramp", "Wall", "Roof", "Lintel", "Skin", "Cliff ", "Spine",
+                                         "Door", "Trunk", "Stub", "Rim", "Root", "Snowbank" })
+            if (n.Contains(skip)) return false;
+        return go.GetComponent<IceSurface>() == null && go.GetComponent<DisappearingPlatform>() == null;
+    }
+
+    static void Prop(string model, Transform parent, Vector3 worldBase, float scale, float yaw)
+    {
+        var asset = Model(model);
+        if (asset == null) return;
+        var holder = new GameObject(model);
+        holder.transform.SetParent(parent, false);
+        var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset, holder.transform);
+
+        // stand the model's bottom on worldBase
+        var rs = inst.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return;
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        holder.transform.localScale = Vector3.one * scale;
+        holder.transform.rotation = Quaternion.Euler(0, yaw, 0);
+        Vector3 offset = holder.transform.rotation * (new Vector3(b.center.x, b.min.y, b.center.z) * scale);
+        holder.transform.position = worldBase - offset;
+        foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
+        foreach (var r in holder.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+    }
+
+    static GameObject Model(string name)
+    {
+        if (models.TryGetValue(name, out var m) && m != null) return m;
+        m = AssetDatabase.LoadAssetAtPath<GameObject>(ModelFolder + name + ".fbx");
+        models[name] = m;
+        return m;
+    }
+
+    // ------------------------------------------------------------------ weather (follows the player)
+
+    static void Weather(World world)
+    {
+        var player = Object.FindAnyObjectByType<PlayerMovement>();
+        if (player == null) return;
+        Transform p = player.transform;
+
+        switch (world)
+        {
+            case World.Ice:
+                Particles(p, "Snowfall", new Vector3(0, 12f, 4f), new Vector3(50f, 1f, 50f), 260f, 9f, 0.05f, 0.13f,
+                          new Color(1f, 1f, 1f, 0.9f), new Vector3(0.5f, -1.3f, 0.5f), new Vector3(0.6f, 0.4f, 0.6f), 0.5f, false);
+                break;
+            case World.Forest:
+                Particles(p, "Pollen", new Vector3(0, 3f, 4f), new Vector3(36f, 10f, 36f), 40f, 10f, 0.04f, 0.09f,
+                          new Color(1f, 0.97f, 0.75f, 0.7f), Vector3.zero, new Vector3(0.2f, 0.15f, 0.2f), 0.35f, false);
+                Particles(p, "Drifting Leaves", new Vector3(0, 10f, 4f), new Vector3(40f, 2f, 40f), 12f, 12f, 0.15f, 0.28f,
+                          new Color(0.55f, 0.75f, 0.3f, 0.95f), new Vector3(0.4f, -0.8f, 0.2f), new Vector3(0.5f, 0.2f, 0.5f), 0.8f, false);
+                Particles(p, "Fireflies", new Vector3(0, 2f, 4f), new Vector3(30f, 6f, 30f), 10f, 7f, 0.12f, 0.2f,
+                          new Color(0.85f, 1f, 0.45f, 1f), Vector3.zero, new Vector3(0.3f, 0.2f, 0.3f), 0.6f, true);
+                break;
+            default:
+                Particles(p, "Dust", new Vector3(0, 4f, 4f), new Vector3(40f, 12f, 40f), 60f, 10f, 0.04f, 0.1f,
+                          new Color(1f, 0.88f, 0.7f, 0.5f), new Vector3(1f, 0f, 0.2f), new Vector3(0.4f, 0.15f, 0.3f), 0.4f, false);
+                break;
+        }
+    }
+
+    /// Particles in a box around the player. They live in world space, so they stay put as you run through them.
+    static void Particles(Transform player, string name, Vector3 offset, Vector3 box, float rate, float life,
+                         float minSize, float maxSize, Color color, Vector3 drift, Vector3 driftSpread, float noise, bool glow)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(player, false);
+        go.transform.localPosition = offset;
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var main = ps.main;
+        main.loop = true;
+        main.prewarm = true;
+        main.duration = 10f;
+        main.startLifetime = life;
+        main.startSpeed = 0f;
+        main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
+        main.startColor = color;
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = Mathf.CeilToInt(rate * life * 1.2f);
+        main.playOnAwake = true;
+
+        var emission = ps.emission;
+        emission.rateOverTime = rate;
+
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = box;
+
+        var vel = ps.velocityOverLifetime;
+        vel.enabled = true;
+        vel.space = ParticleSystemSimulationSpace.World;
+        vel.x = new ParticleSystem.MinMaxCurve(drift.x - driftSpread.x, drift.x + driftSpread.x);
+        vel.y = new ParticleSystem.MinMaxCurve(drift.y - driftSpread.y, drift.y + driftSpread.y);
+        vel.z = new ParticleSystem.MinMaxCurve(drift.z - driftSpread.z, drift.z + driftSpread.z);
+
+        var n = ps.noise;
+        n.enabled = noise > 0f;
+        n.strength = noise;
+        n.frequency = 0.3f;
+
+        // fade in and out
+        var col = ps.colorOverLifetime;
+        col.enabled = true;
+        var g = new Gradient();
+        g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                  new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        r.renderMode = ParticleSystemRenderMode.Billboard;
+        r.sharedMaterial = ParticleMat(glow);
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+    }
+
+    static Material ParticleMat(bool glow)
+    {
+        string path = Folder + (glow ? "/GlowParticle.mat" : "/SoftParticle.mat");
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m != null) return m;
+
+        Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (sh == null) sh = Shader.Find("Particles/Standard Unlit");
+        m = new Material(sh);
+        var tex = AssetDatabase.GetBuiltinExtraResource<Texture2D>("Default-Particle.psd");
+        if (tex != null) { m.SetTexture("_BaseMap", tex); m.SetTexture("_MainTex", tex); }
+
+        // transparent: alpha blended, or additive for things that glow
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_Blend", glow ? 2f : 0f);
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", glow ? (float)BlendMode.One : (float)BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_ZWrite", 0f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.renderQueue = (int)RenderQueue.Transparent;
+        Color c = glow ? new Color(2.2f, 2.2f, 1.6f, 1f) : Color.white;   // above 1 so bloom makes the fireflies glow
+        m.SetColor("_BaseColor", c);
+        m.SetColor("_Color", c);
+
+        AssetDatabase.CreateAsset(m, path);
+        return m;
+    }
+
+    // ------------------------------------------------------------------ music and footsteps
+
+    static void Audio(World world, Transform parent)
+    {
+        string track = world == World.Ice ? IceMusic : world == World.Forest ? ForestMusic : CliffsMusic;
+        var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(MusicFolder + track);
+        if (clip != null)
+        {
+            var go = new GameObject("Music");
+            go.transform.SetParent(parent, false);
+            var src = go.AddComponent<AudioSource>();
+            src.clip = clip;
+            src.loop = true;
+            src.playOnAwake = true;
+            src.spatialBlend = 0f;
+            src.volume = 0.35f;
+            go.AddComponent<AudioVolume>().channel = AudioVolume.Channel.Music;
+        }
+        else Debug.LogWarning("Level polish: music not found at " + MusicFolder + track);
+
+        var steps = new GameObject("Footsteps").AddComponent<Footsteps>();
+        steps.transform.SetParent(parent, false);
+        steps.defaultSurface = world == World.Ice ? Footsteps.Surface.Snow
+                             : world == World.Forest ? Footsteps.Surface.Grass : Footsteps.Surface.Stone;
+        steps.snow = Clips("footstep_snow_");
+        steps.grass = Clips("footstep_grass_");
+        steps.stone = Clips("footstep_concrete_");
+        steps.wood = Clips("footstep_wood_");
+        steps.landing = Clips("impactSoft_medium_");
+    }
+
+    static AudioClip[] Clips(string prefix)
+    {
+        var list = new List<AudioClip>();
+        for (int i = 0; i < 10; i++)
+        {
+            var c = AssetDatabase.LoadAssetAtPath<AudioClip>(SoundFolder + prefix + i.ToString("000") + ".ogg");
+            if (c != null) list.Add(c);
+        }
+        return list.ToArray();
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    static Bounds LevelBounds(Transform levelRoot)
+    {
+        bool any = false;
+        var b = new Bounds(levelRoot.position, Vector3.one);
+        foreach (var box in levelRoot.GetComponentsInChildren<BoxCollider>())
+        {
+            if (box.isTrigger || box.bounds.size.x > 400f) continue;   // skip the death plane
+            if (!any) { b = box.bounds; any = true; } else b.Encapsulate(box.bounds);
+        }
+        return b;
+    }
+
+    /// A plain URP Lit colour material, made once in Assets/Settings/Polish.
+    static Material Mat(string name, Color color, float smoothness)
+    {
+        string path = Folder + "/" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m != null) return m;
+        Shader sh = Shader.Find("Universal Render Pipeline/Lit");
+        if (sh == null) sh = Shader.Find("Standard");
+        m = new Material(sh);
+        m.SetColor("_BaseColor", color);
+        m.SetColor("_Color", color);
+        m.SetFloat("_Smoothness", smoothness);
+        m.SetFloat("_Glossiness", smoothness);
+        AssetDatabase.CreateAsset(m, path);
+        return m;
+    }
+
+    static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        string parent = Path.GetDirectoryName(path).Replace("\\", "/");
+        string leaf = Path.GetFileName(path);
+        if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, leaf);
+    }
+}
+#endif
