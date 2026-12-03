@@ -25,8 +25,9 @@ using UnityEngine;
 //   FAST route (red sign)    straight ahead, the shortest line, big jumps on pillars and thin ice
 //   MAIN route (yellow sign) swings out to the right, medium jumps, about 30% longer than fast
 //   SAFE route (blue sign)   swings out to the left, bridges and small jumps, about 50-60% longer than fast
-// Ice_1 is different: an ENCLOSED layout (walled main route, doorways, an ice slalom, backstops at the
-// turns), two alternate routes outside the walls and a hidden speed route. See BuildIce1 for details.
+// Ice_1 is different: a long, twisty EASY route (walled switchbacks, ramps, ice), a shorter HARD route
+// (pillars, thin ice, drops, ledge climbs) and a dead-straight SECRET route that is the fastest. The easy
+// way is never the fast way. See BuildIce1 for details.
 //
 // Difficulty goes up each level (biggest flat gap as a share of a full sprint jump):
 //            safe        main        fast
@@ -36,167 +37,164 @@ using UnityEngine;
 public static partial class IceLevelBuilder
 {
     // ======================================================================================
-    // Ice_1 - Frozen Fjord: enclosed intro level. Learn to sprint-jump and slide on ice between snow walls.
-    // Main route, two alternate routes (high stones, solid stones) and a secret shortcut behind the spawn.
+    // Ice_1 - Frozen Fjord: intro level. Learn to sprint-jump, slide on ice and climb.
+    // Easy (long and twisty), hard (short, risky) and a straight secret route behind the spawn.
     // ======================================================================================
     static string BuildIce1()
     {
         BeginScene("Level_Ice_1_FrozenFjord", "AllSkyFree/Overcast Low/AllSky_Overcast4_Low.mat", new Color(0.8f, 0.86f, 0.92f));
 
-        // Enclosed layout: snowbank walls line the main route, wall blocks make doorways and an ice slalom,
-        // and backstops force the turns. Two alternate routes run outside the walls, and a hidden speed route
-        // starts behind the spawn's left wall. Every route needs Sprint (each has gaps of 6 m or more).
-        // Wall heights above the floor: rails 2.5, doorway/slalom blocks 2-2.5, low rails 1.2 (jumpable),
-        // backstops 3, goal walls 3-3.5. Walls stick 0.1 m past the platform edge and never overlap each other.
+        // Three ways to the goal (it sits 12 m up, about 160 m north of the spawn):
+        //   EASY   (blue signs)  long and twisty: walled switchbacks, ramps up and down, an ice corner,
+        //                        an ice slalom. Smaller jumps, but by far the longest way round.
+        //   HARD   (red signs)   shorter: zig-zag pillars, thin ice, big drops and two ledge climbs.
+        //   SECRET (no signs)    the fastest: one dead-straight line of ledges, 6 m gaps, climbing the
+        //                        whole way. The entrance is the slot behind the spawn's left wall.
+        // Both main routes meet halfway at the Midway checkpoint. Every route needs Sprint (6 m+ gaps).
+        // Walls stick 0.1 m past the platform edges and never overlap each other (overlaps flicker).
 
-        // ---------------- Walled spawn (Sprint Shrine here)
+        // ================= SPAWN (Sprint Shrine). Exits: EASY east, HARD north, SECRET through the left wall.
         Mesa("Start", 0f, 0f, 14f, 14f, 0f, G.Shared);
         Wall("Start Backstop", 0f, -7.4f, 15f, 1f, 3f);
-        Wall("Start Wall R", 7.4f, 0.1f, 1f, 14f, 2.5f);
         // Left wall is two staggered pieces. The 1.4 m slot between them (enter from the back corner)
         // leads to a hidden alcove; drop off its edge onto the secret ledges.
         Wall("Start Wall L Outer", -7.4f, -2.95f, 1f, 7.9f, 2.5f);
         Wall("Start Wall L Inner", -5f, 3.55f, 1f, 7.1f, 2.5f);
         Wall("Start Wall L Cap", -6.7f, 7.4f, 2.4f, 1f, 2.5f);
 
-        // ---------------- Doorway run: three walled platforms, gaps 4 / 6 / 6
-        Mesa("Door1", 0f, 15f, 8f, 8f, 0f, G.Shared);              // gap 4
-        Wall("Door1 Wall L", -4.4f, 15f, 1f, 8.2f, 3f);
-        Wall("Door1 Block L", -2.45f, 15f, 2.9f, 1f, 2.5f);        // doorway: 2 m opening in the middle
-        Wall("Door1 Block R", 2.55f, 15f, 3.1f, 1f, 2.5f);
-        Mesa("Door2", 0f, 29f, 8f, 8f, 0.5f, G.Shared);            // gap 6, up 0.5 (sprint)
-        Wall("Door2 Wall L", -4.4f, 29f, 1f, 8.2f, 3.5f);
-        Wall("Door2 Block L", -1.85f, 29f, 4.1f, 1f, 3f);          // doorway: 2 m opening right of centre
-        Wall("Door2 Block R", 3.15f, 29f, 1.9f, 1f, 3f);
-        Mesa("Door3", 0f, 43f, 8f, 8f, 1f, G.Shared);              // gap 6, up 0.5 (sprint) - Checkpoint 1
-        Wall("Door3 Wall L", -4.4f, 43f, 1f, 8.2f, 4f);
+        // ================= EASY, part 1: spawn -> Midway. East, north, west, north, east, north, west.
+        Mesa("E1 Step", 16f, 0f, 6f, 6f, 0f, G.Easy);                       // gap 6 off the spawn (sprint)
+        Wall("E1 Wall S", 15.9f, -3.4f, 6f, 1f, 2.5f);
+        Ramp("E2 Ramp Up", 19f, 0f, 0f, 29f, 0f, 2.5f, 4f, false, true, G.Easy);  // up 2.5 heading east
+        Mesa("E3 Corner", 33f, 0f, 8f, 8f, 2.5f, G.Easy);
+        Wall("E3 Backstop", 37.4f, 0f, 1f, 8.2f, 5.5f);                      // forces the turn north
+        Wall("E3 Wall S", 32.45f, -4.4f, 8.9f, 1f, 5f);
+        Mesa("E4 Ice Corner", 33f, 14f, 8f, 8f, 2.5f, G.Easy);               // gap 6 (sprint)
+        IcePatch("E4 Ice", 33f, 14f, 8f, 8f, 2.5f, G.Easy);
+        Wall("E4 Wall E", 37.4f, 13.9f, 1f, 8f, 5f);
+        Wall("E4 Backstop", 33f, 18.4f, 9.8f, 1f, 5.5f);                     // slide into it, turn west
+        Bridge("E5 Bridge", 29f, 14f, 23f, 14f, 2.5f, 3f, G.Easy);
+        Mesa("E6 Foot", 20f, 14f, 6f, 6f, 2.5f, G.Easy);
+        Wall("E6 Wall W", 16.6f, 14f, 1f, 6.2f, 5f);
+        Ramp("E7 Ramp Up", 20f, 17f, 2.5f, 20f, 29f, 5.5f, 4f, false, true, G.Easy);  // up 3 heading north
+        Mesa("E8 Lookout", 20f, 33f, 8f, 8f, 5.5f, G.Easy);                  // Checkpoint (easy)
+        Wall("E8 Backstop", 20f, 37.4f, 9f, 1f, 8.5f);                       // forces the turn east
+        Wall("E8 Wall W", 15.6f, 32.9f, 1f, 8f, 8f);
+        Mesa("E9 Drop", 32f, 33f, 6f, 6f, 5f, G.Easy);                        // gap 5, down 0.5
+        Mesa("E10 Lower", 32f, 44f, 6f, 6f, 4f, G.Easy);                      // gap 5, down 1
+        Wall("E10 Wall E", 35.4f, 44f, 1f, 6.2f, 6.5f);
+        Mesa("E11 Runway", 32f, 57f, 6f, 14f, 4f, G.Easy);                    // gap 3
+        IcePatch("E11 Ice", 32f, 54f, 6f, 8f, 4f, G.Easy);                    // 8 m of ice, then 6 m of snow
+        Wall("E11 Wall W", 28.6f, 57f, 1f, 14.2f, 6.5f);
+        Wall("E11 Wall E", 35.4f, 57f, 1f, 14.2f, 6.5f);
+        Mesa("E12 Shelf", 32f, 74f, 8f, 8f, 5f, G.Easy);                      // gap 6, up 1 (sprint)
+        Wall("E12 Backstop", 32f, 78.4f, 9f, 1f, 8f);                        // forces the turn west
+        Wall("E12 Wall E", 36.4f, 73.9f, 1f, 8f, 7.5f);
+        Ramp("E13 Ramp Up", 28f, 75f, 5f, 18f, 75f, 6f, 3f, false, true, G.Easy);     // up 1 onto Midway
 
-        // ---------------- Ice slalom: walled ice corridor with two staggered blocks, 6 m of snow at the end
-        Mesa("Slalom", 0f, 63f, 8f, 20f, 1f, G.Shared);            // gap 6 (sprint)
-        IcePatch("Slalom Ice", 0f, 60f, 8f, 14f, 1f, G.Shared);
-        Wall("Slalom Wall L", -4.4f, 63f, 1f, 20.2f, 3.5f);
-        Wall("Slalom Wall R", 4.4f, 63f, 1f, 20.2f, 3.5f);
-        Wall("Slalom Block 1", -2.4f, 57f, 3f, 1f, 3f);
-        Wall("Slalom Block 2", 2.4f, 62f, 3f, 1f, 3f);
+        // ================= HARD, part 1: spawn -> Midway. Zig-zag pillars, thin ice, a drop, a ledge climb.
+        Pillar("H1 Pillar", 1f, 15f, 3f, 0.5f, G.Hard);                     // gap 6.5, up 0.5 (sprint)
+        Pillar("H2 Pillar", 5f, 23.5f, 3f, 1.5f, G.Hard);                    // ~5.6 diagonal, up 1
+        ThinIce("H3 Thin Ice", 0f, 31f, 3f, 3f, 1.5f, true, G.Hard);         // ~4.9 diagonal
+        ThinIce("H4 Thin Ice", -1f, 38.5f, 3f, 3f, 1.5f, true, G.Hard);      // gap 4.5
+        Mesa("H5 Perch", 3f, 48f, 4f, 4f, 0f, G.Hard);                       // gap 6, DOWN 1.5
+        Mesa("H6 Cliff", 8f, 60f, 8f, 8f, 4.8f, G.Hard);                     // climb it: Checkpoint (hard)
+        Ledge("H6 Climb1", 5.5f, 54.5f, 3f, 3f, 1.2f, G.Hard);               // gap 3, up 1.2
+        Ledge("H6 Climb2", 10f, 54.5f, 3f, 3f, 2.4f, G.Hard);                // gap 1.5, up 1.2
+        Ledge("H6 Climb3", 13.5f, 58f, 3f, 3f, 3.6f, G.Hard);                // round the corner, up 1.2, then up 1.2 onto the top
+        Pillar("H7 Pillar", 10f, 67.5f, 3f, 5.3f, G.Hard);                   // gap 2, up 0.5, then gap 5 up 0.7 to Midway
 
-        // ---------------- Alt route A: high hexagon stones outside the right wall (no ice, more jumps)
-        Pillar("AltA_Stone1", 9.5f, 49.5f, 3f, 2f, G.Easy);        // ~4 m hop off Door3's right side, up 1
-        Pillar("AltA_Stone2", 9.5f, 59f, 3f, 3f, G.Easy);          // gap 6.5, up 1 (sprint)
-        Pillar("AltA_Stone3", 9.5f, 68.5f, 3f, 3f, G.Easy);        // gap 6.5 (sprint), then gap 9 down 2 to the Bend
+        // ================= MIDWAY: both routes meet here. Checkpoint.
+        Mesa("Midway", 11f, 80f, 14f, 12f, 6f, G.Shared);
+        Wall("Midway Wall W", 3.6f, 80f, 1f, 12.2f, 9f);
 
-        // ---------------- Bend: backstop ahead forces a left turn
-        Mesa("Bend", 4f, 84f, 16f, 10f, 1f, G.Shared);            // gap 6 from the slalom
-        Wall("Bend Backstop", 4f, 89.4f, 17f, 1f, 4f);
-        Wall("Bend Wall R", 12.4f, 83.9f, 1f, 10f, 3.5f);
+        // ================= EASY, part 2: Midway -> goal. East, north (ice slalom), east, north, west, north, west.
+        Mesa("EE1 Step", 25f, 90f, 6f, 8f, 6.5f, G.Easy);                     // ~4 hop off Midway's corner, up 0.5
+        Mesa("EE2 Slalom", 25f, 106f, 6f, 18f, 6.5f, G.Easy);                 // gap 3
+        IcePatch("EE2 Ice", 25f, 103f, 6f, 12f, 6.5f, G.Easy);
+        Wall("EE2 Wall W", 21.6f, 105.9f, 1f, 18f, 9f);
+        Wall("EE2 Wall E", 28.4f, 103.9f, 1f, 14f, 9f);                      // stops 4 m short: the exit east
+        Wall("EE2 Block 1", 23.55f, 101f, 2.9f, 1f, 8.5f);
+        Wall("EE2 Block 2", 26.45f, 106f, 2.9f, 1f, 8.5f);
+        Wall("EE2 Backstop", 25f, 115.4f, 7.8f, 1f, 9.5f);                   // forces the turn east
+        Mesa("EE3 Hop", 37f, 112f, 6f, 6f, 7f, G.Easy);                       // gap 6, up 0.5 (sprint)
+        Ramp("EE4 Ramp Up", 37f, 115f, 7f, 37f, 127f, 9.5f, 4f, false, true, G.Easy);   // up 2.5 heading north
+        Mesa("EE5 Crest", 37f, 131f, 8f, 8f, 9.5f, G.Easy);                  // Checkpoint (easy)
+        Wall("EE5 Backstop", 37f, 135.4f, 9f, 1f, 12.5f);                    // forces the turn west
+        Wall("EE5 Wall E", 41.4f, 130.9f, 1f, 8f, 12f);
+        Mesa("EE6 Dip", 25f, 131f, 6f, 6f, 8.5f, G.Easy);                     // gap 5, down 1
+        Wall("EE6 Wall W", 21.6f, 131f, 1f, 6.2f, 11f);
+        Ramp("EE7 Ramp Up", 25f, 134f, 8.5f, 25f, 150f, 11f, 4f, false, true, G.Easy);  // up 2.5 heading north
+        Mesa("EE8 Gate", 25f, 154f, 8f, 8f, 11f, G.Easy);
+        Wall("EE8 Backstop", 25f, 158.4f, 9f, 1f, 14f);                      // forces the turn west
+        Wall("EE8 Wall E", 29.4f, 153.9f, 1f, 8f, 13.5f);
+        Ramp("EE9 Ramp Up", 21f, 155f, 11f, 10f, 155f, 12f, 3f, false, true, G.Easy);  // up 1 onto the goal
 
-        // ---------------- Two narrow platforms with low rails you could jump over (gaps 6, up 1 each)
-        Mesa("Rail1", -14f, 84f, 8f, 4f, 2f, G.Shared);
-        Wall("Rail1 Rail S", -14f, 82.2f, 8.2f, 0.6f, 3.2f);
-        Wall("Rail1 Rail N", -14f, 85.8f, 8.2f, 0.6f, 3.2f);
-        Mesa("Rail2", -28f, 84f, 8f, 4f, 3f, G.Shared);
-        Wall("Rail2 Rail S", -28f, 82.2f, 8.2f, 0.6f, 4.2f);
-        Wall("Rail2 Rail N", -28f, 85.8f, 8.2f, 0.6f, 4.2f);
+        // ================= HARD, part 2: Midway -> goal. Pillars, thin ice, a long drop, a tower climb.
+        Pillar("HH1 Pillar", 8f, 93.5f, 3f, 6.5f, G.Hard);                   // gap 6, up 0.5 (sprint)
+        Pillar("HH2 Pillar", 2f, 101f, 3f, 7f, G.Hard);                      // ~5.4 diagonal, up 0.5
+        ThinIce("HH3 Thin Ice", 6f, 108.5f, 3f, 3f, 7f, true, G.Hard);       // ~4.6 diagonal
+        ThinIce("HH4 Thin Ice", 1f, 115.5f, 3f, 3f, 7f, true, G.Hard);       // ~4.5 diagonal
+        Mesa("HH5 Spire", 5f, 127f, 4f, 4f, 6f, G.Hard);                     // gap 8, down 1 (sprint)
+        Mesa("HH6 Tower", 5f, 140f, 6f, 6f, 10.8f, G.Hard);                  // climb it: Checkpoint (hard)
+        Ledge("HH6 Climb1", 3.5f, 135.5f, 3f, 3f, 7.2f, G.Hard);             // gap 5, up 1.2
+        Ledge("HH6 Climb2", 7f, 135.5f, 3f, 3f, 8.4f, G.Hard);               // gap 0.5, up 1.2
+        Ledge("HH6 Climb3", 9.5f, 139f, 3f, 3f, 9.6f, G.Hard);               // round the corner, up 1.2, then up 1.2 onto the top
+        Pillar("HH7 Pillar", 5f, 147.5f, 3f, 11.4f, G.Hard);                 // gap 3, up 0.6, then gap 3 up 0.6 to the goal
 
-        // ---------------- Checkpoint 2. Its west wall stops 3.5 m short of the north corner: secret exit 2.
-        Mesa("Checkpoint2", -44f, 84f, 12f, 12f, 3f, G.Shared);    // gap 6
-        Wall("Checkpoint2 Wall W", -50.4f, 82.2f, 1f, 8.6f, 5.5f);
+        // ================= GOAL plateau (12 m up), walled on the north and west
+        Mesa("GoalPlateau", -2f, 160f, 24f, 16f, 12f, G.Shared);
+        Wall("Goal Wall N", -2.3f, 168.4f, 25.4f, 1f, 15.5f);
+        Wall("Goal Wall W", -14.4f, 159.9f, 1f, 16f, 15.5f);
 
-        // ---------------- Ice runway north: 10 m of walled ice, then 6 m of snow to get your grip back
-        Mesa("Runway", -44f, 104f, 8f, 16f, 3f, G.Shared);         // gap 6
-        IcePatch("Runway Ice", -44f, 101f, 8f, 10f, 3f, G.Shared);
-        Wall("Runway Wall W", -48.4f, 104f, 1f, 16.2f, 5.5f);
-        Wall("Runway Wall E", -39.6f, 104f, 1f, 16.2f, 5.5f);
+        // ================= SECRET: dead straight north from the spawn alcove to the goal. 15 ledges,
+        // every gap 6 m (sprint), every jump 0.9 m higher. Fastest way by a long way.
+        Mesa("Secret01", -12f, 4f, 4f, 4f, -1.5f, G.Hard);                   // drop 1.5 off the alcove, gap 3
+        Mesa("Secret02", -12f, 14f, 4f, 4f, -0.6f, G.Hard);
+        Mesa("Secret03", -12f, 24f, 4f, 4f, 0.3f, G.Hard);
+        Mesa("Secret04", -12f, 34f, 4f, 4f, 1.2f, G.Hard);
+        Mesa("Secret05", -12f, 44f, 4f, 4f, 2.1f, G.Hard);
+        Mesa("Secret06", -12f, 54f, 4f, 4f, 3f, G.Hard);
+        Mesa("Secret07", -12f, 64f, 4f, 4f, 3.9f, G.Hard);
+        Mesa("Secret08", -12f, 74f, 4f, 4f, 4.8f, G.Hard);
+        Mesa("Secret09", -12f, 84f, 4f, 4f, 5.7f, G.Hard);
+        Mesa("Secret10", -12f, 94f, 4f, 4f, 6.6f, G.Hard);
+        Mesa("Secret11", -12f, 104f, 4f, 4f, 7.5f, G.Hard);
+        Mesa("Secret12", -12f, 114f, 4f, 4f, 8.4f, G.Hard);
+        Mesa("Secret13", -12f, 124f, 4f, 4f, 9.3f, G.Hard);
+        Mesa("Secret14", -12f, 134f, 4f, 4f, 10.2f, G.Hard);
+        Mesa("Secret15", -12f, 144f, 4f, 4f, 11.1f, G.Hard);                 // then gap 6, up 0.9 onto the goal
 
-        // ---------------- Second bend: backstop ahead forces a right turn
-        Mesa("Bend2", -41f, 123f, 14f, 10f, 3f, G.Shared);         // gap 6
-        Wall("Bend2 Backstop", -41f, 128.4f, 15f, 1f, 6f);
-        Wall("Bend2 Wall W", -48.4f, 122.9f, 1f, 10f, 5.5f);
-
-        // ---------------- Crevasse: thin ice that cracks under you (gaps 5 / 5 / 6 / 6)
-        ThinIce("ThinIce1", -27.5f, 123f, 3f, 3f, 3f, true, G.Hard);
-        ThinIce("ThinIce2", -19.5f, 123f, 3f, 3f, 3f, true, G.Hard);
-        ThinIce("ThinIce3", -10.5f, 123f, 3f, 3f, 3f, true, G.Hard);
-
-        // ---------------- Alt route B: solid snow stones on the left, if you'd rather not risk the thin ice
-        Mesa("AltB_Stone1", -27.5f, 130f, 3f, 3f, 3.5f, G.Easy);   // ~5 m hop, up 0.5
-        Mesa("AltB_Stone2", -19.5f, 130f, 3f, 3f, 3.5f, G.Easy);   // gap 5
-        Mesa("AltB_Stone3", -10.5f, 130f, 3f, 3f, 3.5f, G.Easy);   // gap 6 (sprint), then gap 6 down 0.5
-
-        // ---------------- Gatehouse: walled platform with a doorway - Checkpoint 3
-        Mesa("Gatehouse", 3f, 124f, 12f, 14f, 3f, G.Shared);       // gap 6 from the thin ice / stones
-        Wall("Gatehouse Wall N", 3f, 131.4f, 12.2f, 1f, 5.5f);
-        Wall("Gatehouse Wall S", 3f, 116.6f, 12.2f, 1f, 5.5f);
-        Wall("Gatehouse Door N", 3f, 128.2f, 1f, 5.4f, 5.5f);      // doorway: 3 m opening in the middle
-        Wall("Gatehouse Door S", 3f, 119.8f, 1f, 5.4f, 5.5f);
-
-        // ---------------- Narrow railed walkway, then a ledge climb up the goal cliff
-        Mesa("Walkway", 20f, 124f, 10f, 4f, 3f, G.Shared);         // gap 6 (sprint)
-        Wall("Walkway Rail S", 20f, 122.2f, 10.2f, 0.6f, 4.2f);
-        Wall("Walkway Rail N", 20f, 125.8f, 10.2f, 0.6f, 4.2f);
-        Ledge("Climb1", 29.5f, 119.5f, 3f, 3f, 4.2f, G.Shared);    // ~3 m hop, up 1.2
-        Ledge("Climb2", 29.5f, 124f, 3f, 3f, 5.4f, G.Shared);      // gap 1.5, up 1.2
-        Ledge("Climb3", 29.5f, 128.5f, 3f, 3f, 6.6f, G.Shared);    // gap 1.5, up 1.2, then up 1.2 onto the top
-
-        // ---------------- Walled goal plateau
-        Mesa("GoalPlateau", 38f, 131f, 14f, 28f, 7.8f, G.Shared);
-        Wall("Goal Wall E", 45.4f, 131f, 1f, 29.8f, 11.3f);
-        Wall("Goal Wall N", 37.7f, 145.4f, 14.4f, 1f, 10.8f);
-        Wall("Goal Wall S", 37.7f, 116.6f, 14.4f, 1f, 10.8f);
-
-        // ---------------- SECRET ROUTE part 1: spawn alcove -> Checkpoint 2 (hidden ledges, gaps 4.5 / 6.5)
-        Mesa("Secret1", -12f, 4f, 4f, 4f, -1.5f, G.Hard);          // drop 1.5 off the alcove, gap 3
-        Mesa("Secret2", -14f, 12.5f, 4f, 4f, -1f, G.Hard);         // gap 4.5
-        Mesa("Secret3", -17f, 23f, 4f, 4f, -0.5f, G.Hard);         // gap 6.5 (sprint)
-        Mesa("Secret4", -20f, 31.5f, 4f, 4f, 0f, G.Hard);          // gap 4.5
-        Mesa("Secret5", -24f, 42f, 4f, 4f, 0.5f, G.Hard);          // gap 6.5 (sprint)
-        Mesa("Secret6", -28f, 50.5f, 4f, 4f, 1f, G.Hard);          // gap 4.5
-        Mesa("Secret7", -34f, 61f, 4f, 4f, 1.5f, G.Hard);          // ~6.8 diagonal (sprint)
-        Mesa("Secret8", -40f, 69.5f, 4f, 4f, 2f, G.Hard);          // ~4.9 diagonal, then gap 6.5 up 1 to Checkpoint 2
-
-        // ---------------- SECRET ROUTE part 2: Checkpoint 2's gap -> goal plateau. Skips the ice runway,
-        // the thin ice and the ledge climb. Hidden ledges north along the far west side, then east above the routes.
-        Mesa("Secret9", -55f, 93f, 3f, 4f, 2.5f, G.Hard);          // ~3.6 hop out of the wall gap
-        Mesa("Secret10", -55f, 104f, 3f, 5f, 3f, G.Hard);          // gap 6.5 (sprint)
-        Mesa("Secret11", -55f, 113.5f, 3f, 5f, 3.5f, G.Hard);      // gap 4.5
-        Mesa("Secret12", -55f, 125f, 3f, 5f, 4f, G.Hard);          // gap 6.5 (sprint)
-        Mesa("Secret13", -54.5f, 137f, 5f, 10f, 4.5f, G.Hard);     // gap 4.5, the corner: turn east
-        Mesa("Secret14", -43f, 140.5f, 5f, 3f, 5f, G.Hard);        // gap 6.5 (sprint)
-        Mesa("Secret15", -33.5f, 140.5f, 5f, 3f, 5f, G.Hard);      // gap 4.5
-        Mesa("Secret16", -22f, 140.5f, 5f, 3f, 5.5f, G.Hard);      // gap 6.5 (sprint)
-        Mesa("Secret17", -12.5f, 140.5f, 5f, 3f, 5.5f, G.Hard);    // gap 4.5
-        Mesa("Secret18", -1f, 140.5f, 5f, 3f, 6f, G.Hard);         // gap 6.5 (sprint)
-        Mesa("Secret19", 8.5f, 140.5f, 5f, 3f, 6.5f, G.Hard);      // gap 4.5
-        Mesa("Secret20", 20f, 140.5f, 5f, 3f, 7f, G.Hard);         // gap 6.5 (sprint)
-        Mesa("Secret21", 28f, 140.5f, 3f, 3f, 7.4f, G.Hard);       // gap 4, then gap 1.5 onto the goal plateau
-
-        // ---------------- Gameplay
+        // ================= Gameplay
         PlayerStart(0f, -4f, 0f);
         Shrine(SprintShrinePrefab, -2f, 1f, 0f, 180f);
-        Sign("HOLD SHIFT\nTO SPRINT", 4.5f, 4f, 0f, 0f, Color.white);
-        CheckpointAt(0f, 43f, 1f, 8f, 8f);           // Checkpoint 1 (Door3)
-        CheckpointAt(-44f, 84f, 3f, 12f, 12f);       // Checkpoint 2 (secret part 1 arrives here too)
-        CheckpointAt(6.5f, 124f, 3f, 5f, 13f);       // Checkpoint 3 (Gatehouse, past the doorway)
-        PortalGate(40f, 131f, 7.8f, 90f, "Ice_2");
+        Sign("HOLD SHIFT\nTO SPRINT", 4f, -1.5f, 0f, 0f, Color.white);
+        CheckpointAt(20f, 33f, 5.5f, 8f, 8f);        // easy, part 1 (E8 Lookout)
+        CheckpointAt(8f, 60f, 4.8f, 8f, 8f);         // hard, part 1 (top of H6 Cliff)
+        CheckpointAt(11f, 80f, 6f, 14f, 12f);        // Midway (both routes)
+        CheckpointAt(37f, 131f, 9.5f, 8f, 8f);       // easy, part 2 (EE5 Crest)
+        CheckpointAt(5f, 140f, 10.8f, 6f, 6f);       // hard, part 2 (top of HH6 Tower)
+        PortalGate(-2f, 165f, 12f, 0f, "Ice_2");
 
         // Route signs (readable by a player looking north)
-        Sign("HIGH STONES\n-->", 2.5f, 46f, 1f, 0f, SafeColor);
-        Sign("THIN ICE\n-->", -37f, 120f, 3f, 0f, FastColor);
-        Sign("SOLID STONES\n-->", -37f, 126f, 3f, 0f, SafeColor);
-        Sign("SHORTCUT", -12f, 5.5f, -1.5f, 0f, FastColor);
+        Sign("EASY\n(LONG) -->", 4.5f, 3f, 0f, 0f, SafeColor);
+        Sign("HARD\n(QUICK)", -3.3f, 5.5f, 0f, 0f, FastColor);
+        Sign("HARD\n(QUICK)", 5f, 82f, 6f, 0f, FastColor);
+        Sign("EASY\n(LONG) -->", 15f, 82f, 6f, 0f, SafeColor);
 
-        // ---------------- Decoration (kept clear of the walls and the secret slot)
+        // ================= Decoration (clear of the walls, jumps and the secret slot)
         Tree("tree-snow", -2.5f, -5.5f, 0f, 3f, 0f);
         Tree("tree-pine-snow", 5.5f, -5.5f, 0f, 3f, 270f);
-        Prop("rocks", 2.5f, 31.5f, 0.5f, 1.2f, 90f);
-        Tree("tree-pine-snow", 9f, 80.5f, 1f, 2.8f, 0f);
-        Prop("stones", 9f, 87f, 1f, 1.4f, 0f);
-        Tree("tree-pine-snow", -45f, 79.5f, 3f, 2.9f, 90f);
-        Tree("tree-snow", -38.5f, 88.5f, 3f, 2.7f, 0f);
-        Prop("rocks", -45.5f, 120f, 3f, 1.4f, 180f);
-        Tree("tree-pine-snow", 7.5f, 118.5f, 3f, 2.6f, 0f);
-        Tree("tree-pine-snow", 34f, 120f, 7.8f, 3f, 270f);
-        Tree("tree-snow", 34f, 142f, 7.8f, 3f, 0f);
-        Prop("stones", -54.5f, 139f, 4.5f, 1.2f, 0f);
+        Tree("tree-pine-snow", 35.5f, -2f, 2.5f, 2.6f, 0f);
+        Prop("rocks", 22.5f, 35.5f, 5.5f, 1.3f, 90f);
+        Tree("tree-pine-snow", 17.5f, 35.5f, 5.5f, 2.6f, 0f);
+        Prop("stones", 34.5f, 75.5f, 5f, 1.3f, 0f);
+        Tree("tree-pine-snow", 5.5f, 76.5f, 6f, 2.8f, 90f);
+        Tree("tree-snow", 16.5f, 76.5f, 6f, 2.6f, 0f);
+        Prop("rocks", 39.5f, 133.5f, 9.5f, 1.3f, 180f);
+        Tree("tree-pine-snow", 27.5f, 156.5f, 11f, 2.6f, 0f);
+        Tree("tree-snow", -12f, 166f, 12f, 3f, 0f);
+        Tree("tree-pine-snow", 8f, 166f, 12f, 3f, 270f);
 
         return EndScene("Ice_1");
     }
