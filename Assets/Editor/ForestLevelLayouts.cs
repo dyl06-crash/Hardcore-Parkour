@@ -22,10 +22,12 @@ using UnityEngine;
 // Each level has its own shape:
 //   Forest_1  THE GREAT TREE: easy and hard spiral round a hollow trunk up to its canopy; the secret climbs
 //             straight up INSIDE the trunk (its doorway is hidden behind the bush at the base).
-//   Forest_2  THE HEDGE MAZE: easy follows the corridors over three terraces; hard runs along the low hedge
-//             tops; the secret drops through a hole under a bush and runs straight UNDER the maze.
-//   Forest_3  THE MOUNTAIN: easy S-curves up the front face; hard cuts diagonally across it, criss-crossing
-//             the easy route; the secret runs straight up the hidden BACK of the mountain spine.
+//   Forest_2  THE FALLEN GIANT: a hollow tree lies across a ravine. Easy dips into the ravine and weaves under
+//             the trunk twice; hard runs along the top of the trunk round its bark stubs; the secret runs
+//             straight THROUGH the hollow trunk (its opening is hidden behind the bushes at the roots).
+//   Forest_3  TREETOP NETWORK: giant trees linked by branches at different heights. Easy loops round the edge
+//             on wide bridges; hard zig-zags through the middle over the easy bridge; the secret climbs round
+//             the back of the Elder Tree and runs straight along the highest branch.
 public static partial class ForestLevelBuilder
 {
     // ======================================================================================
@@ -152,250 +154,209 @@ public static partial class ForestLevelBuilder
     }
 
     // ======================================================================================
-    // Forest_2 - Hollow Grove: THE HEDGE MAZE.
-    // Easy follows the corridors over three terraces, hard runs along the hedge tops, the secret runs under the maze.
+    // Forest_2 - Hollow Grove: THE FALLEN GIANT.
+    // Easy weaves under the fallen trunk, hard runs along its top, the secret runs straight through it.
     // ======================================================================================
     static string BuildForest2()
     {
         BeginScene("Level_Forest_2_HollowGrove", "AllSkyFree/Epic_BlueSunset/Epic_BlueSunset.mat", new Color(0.8f, 0.74f, 0.64f));
 
-        // ================= THE MAZE: 5 x 5 cells of 8 m on three terraces (0, 2.2 and 4.4 m up). Stepping up a
-        // terrace needs a double jump. Corridors are walled with hedges.
-        Island("Spawn", -15f, 4f, 6f, 8f, 0f, 3f, G.Shared);   // the spawn cell (Double Jump Shrine)
-        Island("Spawn Corner", -19f, 5f, 2f, 6f, 0f, 3f, G.Shared);   // leaves a 1.5 m hole in the back-left corner, hidden under a bush
-        Island("Cell 1-0", -8f, 4f, 8f, 8f, 0f, 3f, G.Easy);
-        Island("Cell 2-0", 0f, 4f, 8f, 8f, 0f, 3f, G.Easy);
-        Island("Cell 3-0", 8f, 4f, 8f, 8f, 0f, 3f, G.Easy);
-        Island("Cell 4-0", 16f, 4f, 8f, 8f, 0f, 3f, G.Easy);
-        Island("Cell 0-1", -16f, 12f, 8f, 8f, 0f, 3f, G.Easy);
-        Island("Cell 1-1", -8f, 12f, 8f, 8f, 0f, 3f, G.Easy);
-        Vanish("Pit Crumble", 0f, 12f, 3f, 3f, 0f, G.Easy);   // a pit with one crumbling platform: drop 2.2 onto it, then on
-        Island("Cell 3-1", 8f, 12f, 8f, 8f, 0f, 3f, G.Easy);
-        Island("Cell 4-1", 16f, 12f, 8f, 8f, 0f, 3f, G.Easy);
-        Island("Cell 0-2", -16f, 20f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Island("Cell 1-2", -8f, 20f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Island("Cell 2-2", 0f, 20f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Island("Cell 3-2", 8f, 20f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Island("Cell 4-2", 16f, 20f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Island("Cell 0-3", -16f, 28f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Island("Cell 1-3", -8f, 28f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Island("Cell 2-3", 0f, 28f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Island("Cell 3-3", 8f, 28f, 8f, 8f, 2.2f, 3f, G.Easy);
-        Plank("Plank Bridge", 16f, 28f, 3f, 8f, 2.2f, G.Easy);   // a narrow plank across an open cell
-        Island("Cell 0-4", -16f, 36f, 8f, 8f, 4.4f, 3f, G.Easy);
-        Island("Cell 1-4", -8f, 36f, 8f, 8f, 4.4f, 3f, G.Easy);
-        Island("Cell 2-4", 0f, 36f, 8f, 8f, 4.4f, 3f, G.Easy);
-        Blink("Blink Step", 8f, 36f, 4f, 4f, 4.4f, 2.5f, 1.5f, 0f, G.Easy);   // an open cell with one blinking platform
-        Island("Cell 4-4", 16f, 36f, 8f, 8f, 4.4f, 3f, G.Easy);
+        // ================= WEST BANK (spawn, Double Jump Shrine). A giant hollow tree has fallen across the ravine,
+        // roots on this side, crown on the far (east) bank. Its trunk is 72 m long and climbs 7 m from end to end.
+        Island("West Bank", -48f, 0f, 16f, 20f, 0f, 4f, G.Shared);
 
-        // Hedges (on the cell borders) and posts (at the corners). The low hedges, 2.8 m above the floor, are the
-        // hard route; every other hedge is 4.5 m tall so the maze can't be cut through.
-        Column("Hedge H00", -16f, 0f, 7f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge H01", -16f, 8f, 7f, 1f, 2.8f, 3.8f, G.Hard);
-        Column("Hedge H04", -16f, 32f, 7f, 1f, 8.9f, 7.7f, G.Shared);
-        Column("Hedge H05", -16f, 40f, 7f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Hedge H10", -8f, 0f, 7f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge H12", -8f, 16f, 7f, 1f, 6.7f, 7.7f, G.Shared);
-        Column("Hedge H14", -8f, 32f, 7f, 1f, 8.9f, 7.7f, G.Shared);
-        Column("Hedge H15", -8f, 40f, 7f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Hedge H20", 0f, 0f, 7f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge H23", 0f, 24f, 7f, 1f, 6.7f, 5.5f, G.Shared);
-        Column("Hedge H25", 0f, 40f, 7f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Hedge H30", 8f, 0f, 7f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge H31", 8f, 8f, 7f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge H33", 8f, 24f, 7f, 1f, 5f, 3.8f, G.Hard);
-        Column("Hedge H34", 8f, 32f, 7f, 1f, 8.9f, 7.7f, G.Shared);
-        Column("Hedge H35", 8f, 40f, 7f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Hedge H40", 16f, 0f, 7f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge H42", 16f, 16f, 7f, 1f, 6.7f, 7.7f, G.Shared);
-        Column("Hedge H44", 16f, 32f, 7f, 1f, 7.2f, 6f, G.Hard);
-        Column("Hedge V00", -20f, 4f, 1f, 7f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge V01", -20f, 12f, 1f, 7f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge V02", -20f, 20f, 1f, 7f, 6.7f, 5.5f, G.Shared);
-        Column("Hedge V03", -20f, 28f, 1f, 7f, 6.7f, 5.5f, G.Shared);
-        Column("Hedge V04", -20f, 36f, 1f, 7f, 8.9f, 5.5f, G.Shared);
-        Column("Hedge V12", -12f, 20f, 1f, 7f, 6.7f, 5.5f, G.Shared);
-        Column("Hedge V20", -4f, 4f, 1f, 7f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge V21", -4f, 12f, 1f, 7f, 2.8f, 3.8f, G.Hard);
-        Column("Hedge V23", -4f, 28f, 1f, 7f, 6.7f, 5.5f, G.Shared);
-        Column("Hedge V31", 4f, 12f, 1f, 7f, 2.8f, 3.8f, G.Hard);
-        Column("Hedge V32", 4f, 20f, 1f, 7f, 5f, 3.8f, G.Hard);
-        Column("Hedge V50", 20f, 4f, 1f, 7f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge V51", 20f, 12f, 1f, 7f, 4.5f, 5.5f, G.Shared);
-        Column("Hedge V52", 20f, 20f, 1f, 7f, 6.7f, 5.5f, G.Shared);
-        Column("Hedge V53", 20f, 28f, 1f, 7f, 6.7f, 5.5f, G.Shared);
-        Column("Hedge V54", 20f, 36f, 1f, 7f, 7.2f, 3.8f, G.Hard);
-        Column("Post P00", -20f, 0f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P01", -20f, 8f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P02", -20f, 16f, 1f, 1f, 6.7f, 7.7f, G.Shared);
-        Column("Post P03", -20f, 24f, 1f, 1f, 6.7f, 5.5f, G.Shared);
-        Column("Post P04", -20f, 32f, 1f, 1f, 8.9f, 7.7f, G.Shared);
-        Column("Post P05", -20f, 40f, 1f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Post P10", -12f, 0f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P11", -12f, 8f, 1f, 1f, 2.8f, 3.8f, G.Hard);
-        Column("Post P12", -12f, 16f, 1f, 1f, 6.7f, 7.7f, G.Shared);
-        Column("Post P13", -12f, 24f, 1f, 1f, 6.7f, 5.5f, G.Shared);
-        Column("Post P14", -12f, 32f, 1f, 1f, 8.9f, 7.7f, G.Shared);
-        Column("Post P15", -12f, 40f, 1f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Post P20", -4f, 0f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P21", -4f, 8f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P22", -4f, 16f, 1f, 1f, 6.7f, 7.7f, G.Shared);
-        Column("Post P23", -4f, 24f, 1f, 1f, 6.7f, 5.5f, G.Shared);
-        Column("Post P24", -4f, 32f, 1f, 1f, 8.9f, 7.7f, G.Shared);
-        Column("Post P25", -4f, 40f, 1f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Post P30", 4f, 0f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P31", 4f, 8f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P32", 4f, 16f, 1f, 1f, 5f, 6f, G.Hard);
-        Column("Post P33", 4f, 24f, 1f, 1f, 5f, 3.8f, G.Hard);
-        Column("Post P34", 4f, 32f, 1f, 1f, 8.9f, 7.7f, G.Shared);
-        Column("Post P35", 4f, 40f, 1f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Post P40", 12f, 0f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P41", 12f, 8f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P42", 12f, 16f, 1f, 1f, 6.7f, 7.7f, G.Shared);
-        Column("Post P43", 12f, 24f, 1f, 1f, 5f, 3.8f, G.Hard);
-        Column("Post P44", 12f, 32f, 1f, 1f, 8.9f, 7.7f, G.Shared);
-        Column("Post P45", 12f, 40f, 1f, 1f, 8.9f, 5.5f, G.Shared);
-        Column("Post P50", 20f, 0f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P51", 20f, 8f, 1f, 1f, 4.5f, 5.5f, G.Shared);
-        Column("Post P52", 20f, 16f, 1f, 1f, 6.7f, 7.7f, G.Shared);
-        Column("Post P53", 20f, 24f, 1f, 1f, 6.7f, 5.5f, G.Shared);
-        Column("Post P54", 20f, 32f, 1f, 1f, 7.2f, 6f, G.Hard);
-        Column("Post P55", 20f, 40f, 1f, 1f, 7.2f, 3.8f, G.Hard);
+        // The root ball: a tall knot of roots round the trunk's open end. The opening is hidden behind two bushes.
+        Column("Root Floor", -38f, 0f, 4f, 5f, 0f, 1.5f, G.Secret);   // the floor of the hidden opening, level with the bank
+        Column("Root N", -38f, 4.25f, 4f, 3.5f, 9f, 10.5f, G.Shared);
+        Column("Root S", -38f, -4.25f, 4f, 3.5f, 9f, 10.5f, G.Shared);
+        Column("Root Cap", -38f, 0f, 4f, 5f, 9f, 3f, G.Shared);   // the opening under it is 6 m tall
 
-        // ================= GOAL: a raised glade just north of the maze (6.6 m up). The maze exit is the gap in
-        // the north hedge above the far-right cell: gap 4, up 2.2 (double jump).
-        Island("Goal", 12f, 49f, 20f, 10f, 6.6f, 3f, G.Shared);
+        // The trunk, in four 18 m sections, each 2.4 m higher than the last. Every section is a hollow tube:
+        // a floor, two side walls and a roof, with a 5 x 6 m tunnel inside. A short rim seals each step in the roof.
+        // A bark stub in the middle of each roof is too tall to jump, so the hard route has to go round it.
+        Column("Log Floor 1", -27f, 0f, 18f, 5f, 0f, 1.5f, G.Secret);   // inside floor
+        Column("Log Wall N 1", -27f, 3.25f, 18f, 1.5f, 6f, 7.5f, G.Shared);
+        Column("Log Wall S 1", -27f, -3.25f, 18f, 1.5f, 6f, 7.5f, G.Shared);
+        Column("Log Roof 1", -27f, 0f, 18f, 8f, 7.5f, 1.5f, G.Hard);   // the top of the trunk (hard route)
+        Column("Bark Stub 1", -27f, 0f, 1f, 8f, 12f, 4.5f, G.Hard);   // 4.5 m tall: go round it
+        Column("Log Floor 2", -9f, 0f, 18f, 5f, 2.4f, 1.5f, G.Secret);   // inside floor: up 2.4 from the section before (double jump)
+        Column("Log Wall N 2", -9f, 3.25f, 18f, 1.5f, 8.4f, 7.5f, G.Shared);
+        Column("Log Wall S 2", -9f, -3.25f, 18f, 1.5f, 8.4f, 7.5f, G.Shared);
+        Column("Log Roof 2", -9f, 0f, 18f, 8f, 9.9f, 1.5f, G.Hard);   // the top of the trunk (hard route)
+        Column("Log Rim 1", -18f, 0f, 1f, 5f, 8.4f, 0.9f, G.Shared);
+        Column("Bark Stub 2", -9f, 0f, 1f, 8f, 14.4f, 4.5f, G.Hard);   // 4.5 m tall: go round it
+        Column("Log Floor 3", 9f, 0f, 18f, 5f, 4.8f, 1.5f, G.Secret);   // inside floor: up 2.4 from the section before (double jump)
+        Column("Log Wall N 3", 9f, 3.25f, 18f, 1.5f, 10.8f, 7.5f, G.Shared);
+        Column("Log Wall S 3", 9f, -3.25f, 18f, 1.5f, 10.8f, 7.5f, G.Shared);
+        Column("Log Roof 3", 9f, 0f, 18f, 8f, 12.3f, 1.5f, G.Hard);   // the top of the trunk (hard route)
+        Column("Log Rim 2", 0f, 0f, 1f, 5f, 10.8f, 0.9f, G.Shared);
+        Column("Bark Stub 3", 9f, 0f, 1f, 8f, 16.8f, 4.5f, G.Hard);   // 4.5 m tall: go round it
+        Column("Log Floor 4", 27f, 0f, 18f, 5f, 7.2f, 1.5f, G.Secret);   // inside floor: up 2.4 from the section before (double jump)
+        Column("Log Wall N 4", 27f, 3.25f, 18f, 1.5f, 13.2f, 7.5f, G.Shared);
+        Column("Log Wall S 4", 27f, -3.25f, 18f, 1.5f, 13.2f, 7.5f, G.Shared);
+        Column("Log Roof 4", 27f, 0f, 18f, 8f, 14.7f, 1.5f, G.Hard);   // the top of the trunk (hard route)
+        Column("Log Rim 3", 18f, 0f, 1f, 5f, 13.2f, 0.9f, G.Shared);
+        Column("Bark Stub 4", 27f, 0f, 1f, 8f, 19.2f, 4.5f, G.Hard);   // 4.5 m tall: go round it
 
-        // ================= SECRET: fall through the hole under the bush in the spawn's back-left corner. A dead
-        // straight line of stumps runs diagonally UNDER the maze floor, then two double-jump climbs up to the goal.
-        Hex("Secret 01", -18.75f, 1.25f, 3f, -6f, 3f, G.Secret);   // straight under the hole: a 6 m drop
-        Hex("Secret 02", -15.71f, 8.29f, 3f, -5.2f, 3f, G.Secret);
-        Hex("Secret 03", -12.67f, 15.33f, 3f, -5.2f, 3f, G.Secret);
-        Hex("Secret 04", -9.62f, 22.38f, 3f, -4f, 3f, G.Secret);
-        Hex("Secret 05", -6.58f, 29.42f, 3f, -3f, 3f, G.Secret);
-        Hex("Secret 06", -3.54f, 36.46f, 3f, -1.8f, 3f, G.Secret);
-        Hex("Secret 07", -0.5f, 43.5f, 3f, -0.6f, 3f, G.Secret);
-        Hex("Secret Climb 1", -0.5f, 47.5f, 3f, 2f, 3f, G.Secret);   // just west of the goal: double jump up
-        Hex("Secret Climb 2", -0.5f, 51.5f, 3f, 4.6f, 3f, G.Secret);   // double jump up, then double jump onto the goal
+        // ================= EAST BANK (goal, 9.6 m up), where the crown of the tree came down.
+        Island("East Bank", 48f, 0f, 16f, 20f, 9.6f, 4f, G.Shared);
+
+        // ================= EASY: down into the ravine on the south side, under the trunk to the north side, back
+        // under it to the south, then up through the fallen crown to the east bank. Double-jump climbs on the way up.
+        Island("E1 Ledge", -46f, -16f, 8f, 6f, -1.5f, 3f, G.Easy);   // gap 3, down 1.5
+        Island("E2 Ledge", -36f, -17f, 6f, 6f, -3.7f, 3f, G.Easy);   // gap 3, down 2.2
+        Island("E3 Hollow", -36f, -29f, 6f, 6f, -5.9f, 3f, G.Easy);   // gap 6, down 2.2: the bottom of the ravine
+        Plank("E4 Root Bridge", -27f, -29f, 12f, 3f, -5.9f, G.Easy);
+        Island("E5 Hollow", -17f, -29f, 8f, 8f, -5.9f, 3f, G.Easy);   // Checkpoint (easy)
+        Island("E6 Step", -17f, -17f, 6f, 6f, -3.7f, 3f, G.Easy);   // gap 5, up 2.2 (double jump)
+        Plank("E7 Under Bridge", -15f, -4f, 3f, 20f, -3.7f, G.Easy);   // under the trunk (4.6 m of headroom)
+        Island("E8 Step", -12f, 12f, 8f, 8f, -1.5f, 3f, G.Easy);   // gap 2, up 2.2 (double jump)
+        Island("E9 Step", -1f, 12f, 6f, 6f, 0.7f, 3f, G.Easy);   // gap 4, up 2.2 (double jump)
+        Plank("E10 Bridge", 7f, 12f, 10f, 3f, 0.7f, G.Easy);
+        Island("E11 Corner", 16f, 12f, 8f, 8f, 0.7f, 3f, G.Easy);   // Checkpoint (easy)
+        Plank("E12 Under Bridge", 16.5f, 1f, 3f, 14f, 0.7f, G.Easy);   // back under the trunk (2.6 m of headroom)
+        Island("E13 Step", 17f, -12f, 8f, 8f, 2.9f, 3f, G.Easy);   // gap 2, up 2.2 (double jump)
+        Island("E14 Branch", 27f, -12f, 6f, 6f, 5.1f, 3f, G.Easy);   // gap 3, up 2.2 (double jump): the fallen crown
+        Hex("E15 Branch", 34f, -13f, 3f, 7.3f, 4f, G.Easy);   // gap 2.5, up 2.2 (double jump), then ~4.7 up 2.3 onto the east bank
+
+        // ================= HARD: up the roots onto the trunk and along its top, round a bark stub on every section
+        // (a crumbling, a blinking and two stump detours), a double-jump climb at every section, then a drop onto
+        // the east bank.
+        Hex("H1 Root", -38f, 8.5f, 3f, 2.4f, 4f, G.Hard);   // off the bank's corner, up 2.4 (double jump)
+        Hex("H2 Root", -32f, 9.5f, 2.5f, 4.8f, 4f, G.Hard);   // gap 3, up 2.4 (double jump), then gap 4.25 up 2.7 onto the trunk
+        Vanish("H3 Crumble", -27f, -11.5f, 2f, 3f, 6.3f, G.Hard);   // round stub 1 on the south side: gap 6, down 1.2, then gap 6 up 1.2 back on
+        Hex("H4 Branch", -9f, 11.5f, 2.5f, 8.7f, 4f, G.Hard);   // round stub 2 on the north side: gap 6, down 1.2, then gap 6 up 1.2 back on
+        Blink("H5 Blink", 9f, -11.5f, 2.5f, 3f, 11.1f, 2.5f, 1.5f, 0f, G.Hard);   // round stub 3 on the south side: gap 6, down 1.2, then gap 6 up 1.2 back on
+        Hex("H6 Branch", 27f, 11.5f, 2.5f, 13.5f, 4f, G.Hard);   // round stub 4 on the north side: gap 6, down 1.2, then gap 6 up 1.2 back on. Then off the end: gap 4, down 5.1
 
         // ================= Gameplay
-        PlayerStart(-15f, 2.5f, 0f);
-        Shrine(DoubleJumpShrinePrefab, -13.5f, 6f, 0f, 180f);
-        CheckpointAt(-16f, 28f, 2.2f, 8f, 8f);       // easy (cell 0-3)
-        CheckpointAt(16f, 12f, 0f, 8f, 8f);          // easy (cell 4-1)
-        CheckpointAt(8f, 24f, 5f, 7f, 2f);           // hard (on top of hedge H33)
-        PortalGate(16f, 51f, 6.6f, 0f, "Forest_3");
+        PlayerStart(-50f, 0f, 0f);
+        Shrine(DoubleJumpShrinePrefab, -53f, 5f, 0f, 90f);
+        CheckpointAt(-17f, -29f, -5.9f, 8f, 8f);     // easy (E5 Hollow)
+        CheckpointAt(16f, 12f, 0.7f, 8f, 8f);        // easy (E11 Corner)
+        CheckpointAt(-14f, 0f, 9.9f, 7f, 8f);        // hard (on top of trunk section 2)
+        PortalGate(52f, 0f, 9.6f, 90f, "Forest_3");
 
         // ================= Decoration
-        Prop("hedge", -18.75f, 1.25f, 0f, 1.4f, 0f);  // the bush over the hole in the spawn's back-left corner (walk into it, fall through)
-        Prop("mushrooms", -16f, 36f, 4.4f, 1.5f, 0f);  // the dead end
-        Prop("flowers", -8f, 36f, 4.4f, 1.3f, 90f);
-        Prop("plant", 16f, 4f, 0f, 1.3f, 0f);
-        Prop("grass", -16f, 20f, 2.2f, 1.3f, 0f);
-        Tree("tree", 6f, 52f, 6.6f, 2.6f, 0f);
-        Tree("tree-pine", 20f, 52f, 6.6f, 2.4f, 90f);
-        ForestFloor(-45f, 45f, -25f, 75f);
-        FloorTree("tree", -35f, 55f, 9f, 0f);
-        FloorTree("tree-pine", 35f, -15f, 10f, 90f);
-        FloorTree("tree", 38f, 60f, 8f, 0f);
-        FloorTree("tree-pine", -38f, 5f, 9f, 180f);
+        Prop("hedge", -41f, -1.3f, 0f, 2.6f, 0f);    // the two bushes hiding the trunk's open end (walk through them)
+        Prop("hedge", -41f, 1.3f, 0f, 2.6f, 0f);
+        Tree("tree", -53f, -7f, 0f, 2.6f, 0f);
+        Tree("tree-pine", -53f, 8f, 0f, 2.4f, 90f);
+        Prop("mushrooms", -45f, -8.5f, 0f, 1.3f, 0f);
+        Prop("plant", -36f, -31f, -5.9f, 1.3f, 0f);
+        Prop("mushrooms", -19f, -32f, -5.9f, 1.4f, 90f);
+        Prop("grass", 18f, 15f, 0.7f, 1.3f, 0f);
+        Prop("mushrooms", -31f, 2.5f, 7.5f, 1.2f, 0f);  // on top of the trunk
+        Prop("plant", 4f, -2.5f, 12.3f, 1.2f, 0f);
+        Tree("tree", 54f, -8f, 9.6f, 2.6f, 0f);
+        Tree("tree-pine", 54f, 8f, 9.6f, 2.4f, 90f);
+        Prop("flowers", 44f, 7f, 9.6f, 1.3f, 0f);
+        ForestFloor(-70f, 70f, -45f, 30f);
+        FloorTree("tree", -60f, -30f, 9f, 0f);
+        FloorTree("tree-pine", -5f, 25f, 10f, 90f);
+        FloorTree("tree", 30f, -35f, 8f, 0f);
+        FloorTree("tree-pine", 62f, 22f, 9f, 180f);
 
         return EndScene("Forest_2");
     }
 
     // ======================================================================================
-    // Forest_3 - Ancient Heights: THE MOUNTAIN.
-    // Easy S-curves up the front face, hard criss-crosses it, the secret runs up the hidden back of the spine.
+    // Forest_3 - Ancient Heights: TREETOP NETWORK.
+    // Easy loops round the edge, hard zig-zags through the middle, the secret runs along the highest branch.
     // ======================================================================================
     static string BuildForest3()
     {
         BeginScene("Level_Forest_3_AncientHeights", "AllSkyFree/Cold Sunset/Cold Sunset.mat", new Color(0.64f, 0.64f, 0.74f));
 
-        // ================= SPAWN (Double Jump Shrine) at the west foot of the mountain. Exits: EASY and HARD south-east,
-        // SECRET through the bush in the gap of the north wall.
-        Island("Spawn", -44f, 0f, 12f, 12f, 0f, 3f, G.Shared);
-        Column("Spawn Wall W", -50.4f, -0.1f, 1f, 12f, 3f, 4f, G.Shared);
-        Column("Spawn Wall N West", -44.95f, 6.4f, 9.9f, 1f, 3f, 4f, G.Shared);   // stops 2 m short: the bush in the gap hides the secret way
+        // ================= SPAWN GLADE (Double Jump Shrine). A forest of giant trees; the goal is the canopy of the
+        // Crown Tree, 17.6 m up on the far (east) side. Every tree top is linked by branches at a different height.
+        Island("Spawn Glade", -44f, 0f, 14f, 14f, 0f, 4f, G.Shared);
 
-        // ================= THE MOUNTAIN SPINE: a tall ridge running east to the summit. The front (south) face has
-        // the easy and hard routes; the back (north) face hides the secret route.
-        Column("Spine West", -23f, 0f, 26f, 2f, 12f, 38f, G.Shared);
-        Column("Spine Middle", 0f, 0f, 20f, 2f, 18f, 44f, G.Shared);
-        Column("Spine East", 20f, 0f, 20f, 2f, 24f, 50f, G.Shared);
-        Island("Summit", 38f, 0f, 16f, 20f, 20f, 4f, G.Shared);   // the goal, 20 m up (Dash Shrine and portal)
+        // ================= EASY: south and round the long way, tree to tree over wide branch bridges (with bark
+        // rails), UNDER the hard route's branch, then north UNDER the secret branch and back east to the Crown Tree.
+        Island("E1 Step", -38f, -12f, 6f, 6f, 2.2f, 3f, G.Easy);   // gap 2, up 2.2 (double jump)
+        Island("E2 Oak", -30f, -22f, 10f, 10f, 4.4f, 2f, G.Easy);   // gap 2, up 2.2 (double jump)
+        Column("E2 Oak Trunk", -30f, -22f, 3f, 3f, 2.4f, 16.4f, G.Shared);
+        Plank("E3 Branch Bridge", -16f, -22f, 18f, 3f, 4.4f, G.Easy);
+        Column("E3 Rail", -16f, -23.75f, 18f, 0.5f, 5.6f, 1.5f, G.Easy);   // a bark rail, flush with the bottom of the branch
+        Island("E4 Beech", -2f, -22f, 10f, 10f, 4.4f, 2f, G.Easy);
+        Column("E4 Beech Trunk", -2f, -22f, 3f, 3f, 2.4f, 16.4f, G.Shared);
+        Hex("E5 Stump", 8f, -30f, 3f, 6.6f, 4f, G.Easy);   // gap 3.8, up 2.2 (double jump)
+        Island("E6 Elm", 18f, -26f, 8f, 8f, 8.8f, 2f, G.Easy);   // gap 4.5, up 2.2 (double jump). Checkpoint (easy)
+        Column("E6 Elm Trunk", 18f, -26f, 3f, 3f, 6.8f, 20.8f, G.Shared);
+        Column("E6 Wall S", 18f, -29.7f, 8.2f, 0.8f, 11.3f, 3.5f, G.Easy);
+        Column("E6 Wall E", 21.7f, -25.7f, 0.8f, 7.2f, 11.3f, 3.5f, G.Easy);
+        Plank("E7 Branch Bridge", 18f, -13.5f, 3f, 17f, 8.8f, G.Easy);   // under the hard route's branch (3.3 m of headroom)
+        Column("E7 Rail", 19.75f, -13.5f, 0.5f, 17f, 10f, 1.5f, G.Easy);   // a bark rail, flush with the bottom of the branch
+        Island("E8 Heart Tree", 18f, 0f, 10f, 10f, 8.8f, 2f, G.Easy);
+        Column("E8 Heart Tree Trunk", 18f, 0f, 4f, 4f, 6.8f, 20.8f, G.Shared);
+        Column("E8 Wall E", 22.7f, 0f, 0.8f, 10.2f, 11.3f, 3.5f, G.Easy);
+        Plank("E9 Branch Bridge", 15f, 7.5f, 3f, 5f, 8.8f, G.Easy);   // under the secret branch (4.1 m of headroom)
+        Island("E9 Knot", 13f, 13f, 6f, 6f, 8.8f, 3f, G.Easy);
+        Island("E10 Ash", 2f, 23f, 8f, 8f, 11f, 2f, G.Easy);   // gap 5, up 2.2 (double jump)
+        Column("E10 Ash Trunk", 2f, 23f, 3f, 3f, 9f, 23f, G.Shared);
+        Plank("E11 Branch Bridge", 16f, 23f, 20f, 3f, 11f, G.Easy);
+        Column("E11 Rail", 16f, 24.75f, 20f, 0.5f, 12.2f, 1.5f, G.Easy);   // a bark rail, flush with the bottom of the branch
+        Island("E12 Maple", 31f, 23f, 10f, 10f, 11f, 2f, G.Easy);   // Checkpoint (easy)
+        Column("E12 Maple Trunk", 31f, 23f, 3f, 3f, 9f, 23f, G.Shared);
+        Column("E12 Wall N", 31f, 27.7f, 10.2f, 0.8f, 13.5f, 3.5f, G.Easy);
+        Column("E12 Wall E", 35.7f, 23.9f, 0.8f, 6.8f, 13.5f, 3.5f, G.Easy);
+        Island("E13 Knot", 42f, 16f, 4f, 4f, 13.2f, 3f, G.Easy);   // gap 4, up 2.2 (double jump)
+        Hex("E14 Stump", 46f, 10f, 3f, 15.4f, 4f, G.Easy);   // gap 2.5, up 2.2 (double jump), then gap 1.5 up 2.2 onto the Crown Tree
 
-        // ================= EASY: a big S-curve up the front face: four legs south and north, walled corners, plank
-        // bridges along the bottom and top, a double-jump step-up (2.2 m) on every leg.
-        Island("E1 Step", -32f, -10f, 6f, 6f, 0.5f, 3f, G.Easy);   // ~3.2 off the spawn corner
-        Island("E2 Junction", -30f, -22f, 6f, 6f, 2.7f, 3f, G.Easy);   // gap 6, up 2.2 (double jump). The hard route crosses here too
-        Island("E3 Corner", -30f, -34f, 8f, 8f, 2.7f, 3f, G.Easy);   // gap 5
-        Column("E3 Wall W", -34.4f, -33.9f, 1f, 8f, 5.2f, 3.5f, G.Easy);
-        Column("E3 Backstop", -30.4f, -38.4f, 9f, 1f, 5.7f, 4f, G.Easy);   // turn east
-        Plank("E4 Bridge", -20f, -34f, 12f, 3f, 2.7f, G.Easy);
-        Island("E5 Corner", -10f, -34f, 8f, 8f, 4.9f, 3f, G.Easy);   // up 2.2 off the bridge (double jump): Checkpoint (easy)
-        Column("E5 Backstop", -9.6f, -38.4f, 9f, 1f, 7.9f, 4f, G.Easy);
-        Column("E5 Wall E", -5.6f, -33.9f, 1f, 8f, 7.4f, 3.5f, G.Easy);   // turn north
-        Island("E6 Step", -10f, -22f, 6f, 6f, 4.9f, 3f, G.Easy);   // gap 5
-        Island("E7 Junction", -10f, -10f, 6f, 8f, 7.1f, 3f, G.Easy);   // gap 5, up 2.2 (double jump). The hard route joins here
-        Column("E7 Backstop", -10f, -5.6f, 6.2f, 1f, 10.1f, 4f, G.Easy);   // turn east
-        Plank("E8 Bridge", 0f, -10f, 14f, 3f, 7.1f, G.Easy);
-        Island("E9 Junction", 11f, -10f, 8f, 8f, 9.3f, 3f, G.Easy);   // up 2.2 off the bridge (double jump): Checkpoint (both routes)
-        Column("E9 Backstop", 11f, -5.6f, 8.2f, 1f, 12.3f, 4f, G.Easy);   // turn south (the hard route leaves off the far corner)
-        Island("E10 Step", 11f, -22f, 6f, 6f, 9.3f, 3f, G.Easy);   // gap 5
-        Island("E11 Corner", 11f, -34f, 8f, 8f, 11.5f, 3f, G.Easy);   // gap 5, up 2.2 (double jump): Checkpoint (easy)
-        Column("E11 Wall W", 6.6f, -33.9f, 1f, 8f, 14f, 3.5f, G.Easy);
-        Column("E11 Backstop", 10.6f, -38.4f, 9f, 1f, 14.5f, 4f, G.Easy);   // turn east
-        Plank("E12 Bridge", 21f, -34f, 12f, 3f, 11.5f, G.Easy);
-        Island("E13 Corner", 31f, -34f, 8f, 8f, 13.7f, 3f, G.Easy);   // up 2.2 off the bridge (double jump)
-        Column("E13 Backstop", 31.4f, -38.4f, 9f, 1f, 16.7f, 4f, G.Easy);
-        Column("E13 Wall E", 35.4f, -33.9f, 1f, 8f, 16.2f, 3.5f, G.Easy);   // turn north
-        Island("E14 Junction", 31f, -22f, 6f, 6f, 15.9f, 3f, G.Easy);   // gap 5, up 2.2 (double jump). The hard route joins here
-        Island("E15 Step", 31f, -13.25f, 6f, 5.5f, 18.1f, 3f, G.Easy);   // gap 3, up 2.2 (double jump), then up 1.9 onto the summit
+        // ================= HARD: a zig-zag straight through the middle on small stumps, a crumbling and a blinking
+        // platform, every hop a double-jump climb, and a high branch OVER the easy route.
+        Hex("H1 Stump", -30f, 3f, 3f, 2.4f, 4f, G.Hard);   // gap 5.5, up 2.4 (double jump)
+        Vanish("H2 Crumble", -22f, -4f, 3f, 3f, 4.8f, G.Hard);   // gap 6.4, up 2.4 (double jump)
+        Island("H3 Birch", -12f, 2f, 6f, 6f, 7.2f, 2f, G.Hard);   // gap 6.5, up 2.4 (double jump). Checkpoint (hard)
+        Column("H3 Birch Trunk", -12f, 2f, 3f, 3f, 5.2f, 19.2f, G.Shared);
+        Blink("H4 Blink", -2f, -6f, 3f, 3f, 9.6f, 2.5f, 1.5f, 0f, G.Hard);   // gap 6.5, up 2.4 (double jump)
+        Hex("H5 Stump", 6f, -12f, 2.5f, 12f, 4f, G.Hard);   // gap 5.9, up 2.4 (double jump)
+        Plank("H6 High Branch", 18f, -12f, 14f, 2f, 12.4f, G.Hard);   // over the easy bridge; 3.6 m above it, too high to double jump onto
+        Vanish("H7 Crumble", 31f, -6f, 3f, 3f, 14.8f, G.Hard);   // gap 5.7, up 2.4 (double jump), then gap 2.5 up 2.8 onto the Crown Tree
 
-        // ================= HARD: cuts diagonally across the easy S-curve, criss-crossing it at three junctions:
-        // stumps, a crumbling and a blinking platform, 2.6 m double-jump climbs.
-        Hex("H1 Stump", -40f, -12.5f, 3f, 1f, 4f, G.Hard);   // gap 5 off the spawn, up 1
-        Vanish("H2 Crumble", -36f, -19f, 3f, 3f, 1f, G.Hard);   // ~3.6 diagonal, then gap 1.5 up 1.7 onto E2 Junction
-        Hex("H3 Stump", -22f, -15f, 3f, 5.3f, 4f, G.Hard);   // ~4.3 off E2 Junction, up 2.6 (double jump)
-        Blink("H4 Blink", -17f, -12f, 3f, 3f, 5.3f, 2.5f, 1.5f, 0f, G.Hard);   // gap 2, then gap 2.5 up 1.8 onto E7 Junction
-        Hex("H5 Stump", 19f, -18f, 3f, 11.9f, 4f, G.Hard);   // ~3.5 off E9 Junction's far corner, up 2.6 (double jump)
-        Vanish("H6 Crumble", 24f, -24f, 3f, 3f, 11.9f, G.Hard);   // ~3.6 diagonal
-        Hex("H7 Stump", 25f, -30.5f, 3f, 14.5f, 4f, G.Hard);   // gap 3.5, up 2.6 (double jump), then ~4.3 up 1.4 onto E14 Junction
+        // ================= SECRET: the bush on the stub beside the Elder Tree (north-east corner of the glade) hides a
+        // ledge. Ledges climb round the BACK of the trunk to its canopy, then the highest branch runs dead straight
+        // east, over the hard route and the easy route, to the Crown Tree.
+        Ledge("S1 Stub", -36.5f, 11f, 2f, 3f, 2.2f, G.Secret);   // gap 2.5, up 2.2 (double jump), hidden in the bush
+        Column("Elder Trunk", -33f, 11f, 5f, 5f, 6.8f, 20.8f, G.Shared);
+        Island("Elder Tree", -33f, 11f, 5f, 5f, 8.8f, 2f, G.Secret);
+        Ledge("S2 Stub", -33f, 14.5f, 3f, 2f, 4.4f, G.Secret);   // round the back: up 2.2 (double jump)
+        Ledge("S3 Stub", -29.5f, 14.5f, 2f, 2f, 6.6f, G.Secret);   // up 2.2 (double jump), then up 2.2 onto the Elder Tree
+        Plank("S4 High Branch", -17f, 8f, 22f, 2f, 11f, G.Secret);   // gap 2.5, up 2.2 (double jump)
+        Plank("S5 High Branch", 6f, 8f, 18f, 2f, 13.2f, G.Secret);   // gap 3, up 2.2 (double jump)
+        Plank("S6 High Branch", 25f, 8f, 16f, 2f, 15.4f, G.Secret);   // gap 2, up 2.2 (double jump), then gap 2 up 2.2 onto the Crown Tree
 
-        // ================= SECRET: through the bush, then dead straight east along the hidden back of the spine:
-        // seven stumps, every gap 5.5, every jump 2.8 m higher (double jump each time).
-        Hex("Secret 1", -34f, 8f, 4f, 0.5f, 4f, G.Secret);   // gap 2 off the spawn corner
-        Hex("Secret 2", -24.5f, 8f, 4f, 3.3f, 4f, G.Secret);
-        Hex("Secret 3", -15f, 8f, 4f, 6.1f, 4f, G.Secret);
-        Hex("Secret 4", -5.5f, 8f, 4f, 8.9f, 4f, G.Secret);
-        Hex("Secret 5", 4f, 8f, 4f, 11.7f, 4f, G.Secret);
-        Hex("Secret 6", 13.5f, 8f, 4f, 14.5f, 4f, G.Secret);
-        Hex("Secret 7", 23f, 8f, 4f, 17.3f, 4f, G.Secret);   // then gap 5, up 2.7 onto the summit
+        // ================= THE CROWN TREE (goal)
+        Island("Crown Tree", 42f, 0f, 14f, 14f, 17.6f, 2f, G.Shared);
+        Column("Crown Tree Trunk", 42f, 0f, 5f, 5f, 15.6f, 29.6f, G.Shared);
 
         // ================= Gameplay
-        PlayerStart(-44f, -3f, 0f);
-        Shrine(DoubleJumpShrinePrefab, -47f, 2f, 0f, 90f);
-        CheckpointAt(-10f, -34f, 4.9f, 8f, 8f);      // easy (E5 Corner)
-        CheckpointAt(11f, -10f, 9.3f, 8f, 8f);       // both routes (E9 Junction)
-        CheckpointAt(11f, -34f, 11.5f, 8f, 8f);      // easy (E11 Corner)
-        Shrine(DashShrinePrefab, 42f, 6f, 20f, 230f);   // Dash: the ability found in the Forest world
-        PortalGate(42f, -4f, 20f, 90f, "MovementTest");
+        PlayerStart(-46f, -2f, 0f);
+        Shrine(DoubleJumpShrinePrefab, -48f, 3f, 0f, 90f);
+        CheckpointAt(18f, -26f, 8.8f, 8f, 8f);       // easy (E6 Elm)
+        CheckpointAt(31f, 23f, 11f, 10f, 10f);       // easy (E12 Maple)
+        CheckpointAt(-12f, 2f, 7.2f, 6f, 6f);        // hard (H3 Birch)
+        Shrine(DashShrinePrefab, 47f, -5f, 17.6f, 230f);   // Dash: the ability found in the Forest world
+        PortalGate(43f, 1f, 17.6f, 90f, "MovementTest");
 
         // ================= Decoration
-        Prop("hedge", -39f, 6.4f, 0f, 2.2f, 0f);     // the bush in the gap of the spawn's north wall (walk through it)
-        Tree("tree", -48f, -4f, 0f, 2.6f, 0f);
-        Prop("flowers", -41f, -4.5f, 0f, 1.2f, 0f);
-        Tree("tree-pine", -32f, -36f, 2.7f, 2.2f, 0f);
-        Prop("mushrooms", -8f, -36.5f, 4.9f, 1.3f, 0f);
-        Tree("tree", 9f, -36f, 11.5f, 2.2f, 90f);
-        Prop("plant", 33f, -36f, 13.7f, 1.3f, 0f);
-        Tree("tree-pine", 44f, 8f, 20f, 2.6f, 0f);
-        Tree("tree", 36f, -7f, 20f, 2.4f, 0f);
-        ForestFloor(-60f, 56f, -48f, 20f);
-        FloorTree("tree", -50f, -40f, 9f, 0f);
-        FloorTree("tree-pine", 50f, -40f, 10f, 90f);
-        FloorTree("tree", 0f, 15f, 9f, 0f);
-        FloorTree("tree-pine", -55f, 15f, 8f, 180f);
+        Prop("hedge", -36.5f, 11f, 2.2f, 2.4f, 0f);  // the bush on the stub beside the Elder Tree (jump into it)
+        Tree("tree-pine", -49f, -5f, 0f, 2.6f, 0f);
+        Prop("flowers", -40f, -5f, 0f, 1.2f, 0f);
+        Prop("mushrooms", -31.5f, 12.5f, 8.8f, 1.2f, 0f);
+        Tree("tree", -33f, -25f, 4.4f, 2.2f, 0f);
+        Prop("plant", -5f, -25.5f, 4.4f, 1.3f, 90f);
+        Prop("mushrooms", 16f, -28.5f, 8.8f, 1.3f, 0f);
+        Tree("tree", 21f, 3.5f, 8.8f, 2.2f, 90f);
+        Tree("tree-pine", -0.5f, 25.5f, 11f, 2.2f, 0f);
+        Prop("grass", 33f, 25.5f, 11f, 1.3f, 0f);
+        Tree("tree-pine", 47f, 5f, 17.6f, 2.6f, 0f);
+        ForestFloor(-60f, 56f, -40f, 36f);
+        FloorTree("tree", -50f, -32f, 9f, 0f);
+        FloorTree("tree-pine", 48f, -30f, 10f, 90f);
+        FloorTree("tree", -20f, 28f, 9f, 0f);
+        FloorTree("tree-pine", 50f, 32f, 8f, 180f);
 
         return EndScene("Forest_3");
     }
