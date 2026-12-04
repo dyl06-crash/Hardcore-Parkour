@@ -73,7 +73,6 @@ public class PlayerCamera : MonoBehaviour
         //Mouse delta is already "per frame" so no need to multiply by Time.deltaTime
         //GameSettings.MouseSensitivity is the multiplier from the Settings menu (1 = unchanged)
         Vector2 look = lookAction.ReadValue<Vector2>() * mouseSensitivity * GameSettings.MouseSensitivity;
-        if (GameSettings.InvertY) { look.y = -look.y; }
         yaw += look.x;
         pitch = Mathf.Clamp(pitch - look.y, -maxLookAngle, maxLookAngle);
 
