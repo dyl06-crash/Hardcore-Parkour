@@ -26,6 +26,8 @@ public static partial class IceLevelBuilder
     const string PlayerPrefab = "Assets/Player/PlayerCharControl.prefab";
     const string SprintShrinePrefab = "Assets/Prefabs/Sprint Shrine.prefab";
     const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
+    const string IceTexture = "Assets/Textures/Floor01.PNG";      // blue cracked ice: ice sheets, thin ice, the frozen lake
+    const string PortalTexture = "Assets/Textures/Floor06.png";   // white cracks: the glowing portal panel
 
     // The death plane sits at DeathY. The frozen lake is just under it, and every cliff reaches down to the lake.
     const float DeathY = -6f;
@@ -69,8 +71,8 @@ public static partial class IceLevelBuilder
 
         models.Clear(); modelBounds.Clear(); missing.Clear();
         EnsureFolder(SceneFolder);
-        iceMat = MakeMaterial(MaterialFolder + "/IceSurface.mat", new Color(0.66f, 0.86f, 0.97f), 0.9f, 0f);
-        portalMat = MakeMaterial(MaterialFolder + "/IcePortal.mat", new Color(0.45f, 0.8f, 1f), 0.5f, 2.4f);
+        iceMat = MakeMaterial(MaterialFolder + "/IceSurface.mat", new Color(0.92f, 0.97f, 1f), 0.85f, 0f, IceTexture);
+        portalMat = MakeMaterial(MaterialFolder + "/IcePortal.mat", new Color(0.45f, 0.8f, 1f), 0.5f, 2.4f, PortalTexture);
 
         var built = new List<string>();
         rng = new System.Random(1); built.Add(BuildIce1());
@@ -135,6 +137,7 @@ public static partial class IceLevelBuilder
     static string EndScene(string sceneName)
     {
         FrozenLake();
+        LevelPolish.Apply(LevelPolish.World.Ice, root, LakeTop);   // post-processing, snow, backdrop, props, music, footsteps
         string path = SceneFolder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
         return path;
@@ -193,7 +196,7 @@ public static partial class IceLevelBuilder
         const float rise = 0.05f;                      // ice sits 5 cm above the snow so the player's ground check hits it first
         var p = Piece(name, x, z, top + rise, GroupFor(g));
         AddBox(p.gameObject, w, 0.3f, d);
-        Seamless(p, "block-snow-low-large", w, d, -0.3f, 0.3f, MaxTile, iceMat);
+        IceTiles(p, w, d, -0.3f, 0.3f, MaxTile, true);
         p.gameObject.AddComponent<IceSurface>();
     }
 
@@ -244,8 +247,9 @@ public static partial class IceLevelBuilder
         var p = Piece(name, x, z, top, GroupFor(g));
         p.gameObject.isStatic = false;
         AddBox(p.gameObject, w, 0.5f, d);
-        var visual = Spawn("block-snow-low-large", p, new Vector3(0, -0.5f, 0), new Vector3(w, 0.5f, d), 0f);
-        if (visual != null) { SetMaterial(visual, iceMat); SetStatic(visual, false); }
+        var visual = new GameObject("Visual").transform;
+        visual.SetParent(p, false);
+        IceTiles(visual, w, d, -0.5f, 0.5f, MaxTile, false);
         var dp = p.gameObject.AddComponent<DisappearingPlatform>();
         dp.mode = DisappearingPlatform.Mode.OnTouch;
         dp.warnTime = 0.45f;
@@ -258,7 +262,7 @@ public static partial class IceLevelBuilder
             var spike = new GameObject(name + " Spike").transform;
             spike.SetParent(GroupFor(g), false);
             spike.position = new Vector3(x, top - 0.6f, z);
-            StraightBody(spike, "block-snow-narrow", 0.7f, 0.7f, 0f, top - 0.6f - LakeTop + 0.5f, 4f, MaxTile, iceMat);
+            StraightBody(spike, "block-snow-narrow", 0.7f, 0.7f, 0f, top - 0.6f - LakeTop + 0.5f, 4f, MaxTile, null);
         }
         Grow(x, z, w, d);
     }
@@ -308,8 +312,13 @@ public static partial class IceLevelBuilder
         var p = Piece(name, (x1 + x2) / 2f, (z1 + z2) / 2f, (top1 + top2) / 2f, GroupFor(g));
         p.rotation = Quaternion.LookRotation(b - a);    // tilt it so its forward runs up (or down) the slope
         AddBox(p.gameObject, width, 0.6f, slopeLength);
-        Seamless(p, "block-snow-low-large", width, slopeLength + 0.6f, -0.62f, 0.6f, MaxTile, icy ? iceMat : null);
-        if (icy) p.gameObject.AddComponent<IceSurface>();
+        if (icy)
+        {
+            IceTiles(p, width, slopeLength + 0.6f, -0.62f, 0.6f, MaxTile, true);
+            p.gameObject.AddComponent<IceSurface>();
+        }
+        else
+            Seamless(p, "block-snow-low-large", width, slopeLength + 0.6f, -0.62f, 0.6f, MaxTile, null);
 
         if (walls)
         {
@@ -427,6 +436,29 @@ public static partial class IceLevelBuilder
             Seamless(p, model, w, d, y - th * (i + 1), th + Tuck, maxTile, mat);
     }
 
+    // Flat sheet of ice made of textured tiles (Floor01) that butt edge to edge. They don't overlap like the
+    // Kenney tiles do, because overlapping textured faces flicker. Each tile shows the texture once, so the
+    // cracks are about the same size everywhere. The tiles have no colliders: the piece's own box does that.
+    static void IceTiles(Transform parent, float w, float d, float bottom, float height, float tile, bool isStatic)
+    {
+        int nx = Mathf.Max(1, Mathf.RoundToInt(w / tile));
+        int nz = Mathf.Max(1, Mathf.RoundToInt(d / tile));
+        float tw = w / nx, td = d / nz;
+        for (int ix = 0; ix < nx; ix++)
+            for (int iz = 0; iz < nz; iz++)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "Ice Tile";
+                Object.DestroyImmediate(go.GetComponent<BoxCollider>());
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = new Vector3(-w / 2f + tw * (ix + 0.5f), bottom + height / 2f, -d / 2f + td * (iz + 0.5f));
+                go.transform.localScale = new Vector3(tw, height, td);
+                go.GetComponent<MeshRenderer>().sharedMaterial = iceMat;
+                go.layer = groundLayer;
+                go.isStatic = isStatic;
+            }
+    }
+
     // ------------------------------------------------------------------ decoration
 
     // Snowy tree standing on a platform, with a trunk collider so you can't walk through it
@@ -483,8 +515,10 @@ public static partial class IceLevelBuilder
         float x0 = minX - pad, x1 = maxX + pad, z0 = minZ - pad, z1 = maxZ + pad;
         float w = x1 - x0, d = z1 - z0;
         var center = new Vector3((x0 + x1) / 2f, LakeTop, (z0 + z1) / 2f);
-        var lake = Spawn("block-snow-low-large", lakeGroup, center - new Vector3(0, 0.5f, 0), new Vector3(w, 0.5f, d), 0f);
-        if (lake != null) SetMaterial(lake, iceMat);
+        var lake = new GameObject("Lake Ice").transform;
+        lake.SetParent(lakeGroup, false);
+        lake.position = center;
+        IceTiles(lake, w, d, -0.5f, 0.5f, 16f, true);
 
         // a ring of snowy shore with trees, well away from the routes
         string[] trees = { "tree-pine-snow", "tree-snow", "tree-pine-snow-small" };
@@ -721,16 +755,32 @@ public static partial class IceLevelBuilder
 
     // ------------------------------------------------------------------ assets / settings
 
-    // Loads a material, or makes a URP Lit one if it doesn't exist yet
-    static Material MakeMaterial(string path, Color color, float smoothness, float glow)
+    // Loads a material (or makes a URP Lit one if it doesn't exist yet) and applies these settings to it.
+    // texturePath = optional texture from the Assets folder; with glow it also becomes the glow map.
+    static Material MakeMaterial(string path, Color color, float smoothness, float glow, string texturePath = null)
     {
-        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (existing != null) return existing;
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        bool isNew = m == null;
+        if (isNew)
+        {
+            EnsureFolder(MaterialFolder);
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit");
+            if (sh == null) sh = Shader.Find("Standard");
+            m = new Material(sh);
+        }
 
-        EnsureFolder(MaterialFolder);
-        Shader sh = Shader.Find("Universal Render Pipeline/Lit");
-        if (sh == null) sh = Shader.Find("Standard");
-        var m = new Material(sh);
+        Texture2D tex = null;
+        if (texturePath != null)
+        {
+            tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            if (tex == null) Debug.LogWarning("Ice builder: texture not found at " + texturePath);
+        }
+        if (tex != null)
+        {
+            m.SetTexture("_BaseMap", tex);
+            m.SetTexture("_MainTex", tex);
+        }
+
         m.SetColor("_BaseColor", color);
         m.SetColor("_Color", color);
         m.SetFloat("_Smoothness", smoothness);
@@ -739,9 +789,11 @@ public static partial class IceLevelBuilder
         {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", color * glow);
+            if (tex != null) m.SetTexture("_EmissionMap", tex);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         }
-        AssetDatabase.CreateAsset(m, path);
+        if (isNew) AssetDatabase.CreateAsset(m, path);
+        else EditorUtility.SetDirty(m);
         return m;
     }
 
