@@ -482,7 +482,6 @@ public static class LevelPolish
             src.playOnAwake = true;
             src.spatialBlend = 0f;
             src.volume = 0.35f;
-            go.AddComponent<AudioVolume>().channel = AudioVolume.Channel.Music;
         }
         else Debug.LogWarning("Level polish: music not found at " + MusicFolder + track);
 

@@ -5,7 +5,7 @@ using UnityEngine;
 /// the Kenney Impact Sounds already filled in, so there is nothing to set up by hand.
 ///
 /// The sound depends on what you are standing on: wood on bridges, planks and boardwalks, otherwise the
-/// world's own ground (snow in Ice, grass in Forest, stone in Cliffs). Volume follows the Effects slider.
+/// world's own ground (snow in Ice, grass in Forest, stone in Cliffs). Volume follows the Master Volume slider.
 /// </summary>
 public class Footsteps : MonoBehaviour
 {
@@ -93,6 +93,6 @@ public class Footsteps : MonoBehaviour
     {
         if (clips == null || clips.Length == 0) return;
         source.pitch = Random.Range(0.92f, 1.08f);
-        source.PlayOneShot(clips[Random.Range(0, clips.Length)], volume * loudness * GameSettings.SfxVolume);
+        source.PlayOneShot(clips[Random.Range(0, clips.Length)], volume * loudness);
     }
 }
