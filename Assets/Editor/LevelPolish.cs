@@ -482,7 +482,7 @@ public static class LevelPolish
     }
 
     // ------------------------------------------------------------------ event sounds
-    // Kenney packs in Assets/Audio (swap the file names to change them). Played through SoundFx at the SFX volume.
+    // Kenney packs in Assets/Audio (swap the file names to change them). Played through SoundFx.
     const string JingleFolder = "Assets/Audio/Kenney Music Jingles/";
     const string CheckpointSound = SoundFolder + "impactBell_heavy_000.ogg";
     const string ShrineSound = JingleFolder + "Steel jingles/jingles_STEEL00.ogg";
@@ -530,7 +530,6 @@ public static class LevelPolish
             src.playOnAwake = true;
             src.spatialBlend = 0f;
             src.volume = 0.35f;
-            go.AddComponent<AudioVolume>().channel = AudioVolume.Channel.Music;
         }
         else Debug.LogWarning("Level polish: music not found at " + MusicFolder + track);
 

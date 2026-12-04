@@ -706,7 +706,6 @@ public static partial class ForestLevelBuilder
         src.minDistance = 1.5f;
         src.maxDistance = range;
         src.dopplerLevel = 0f;
-        go.AddComponent<AudioVolume>().channel = AudioVolume.Channel.Effects;
     }
 
     // ======================================================================================

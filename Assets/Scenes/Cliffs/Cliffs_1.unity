@@ -54306,7 +54306,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 595186458}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0fbe28ed96e165d45a52b46d1da3be61, type: 3}
+  m_Script: {fileID: 11500000, guid: db578ae3a628e5e49a35d10828c525a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Footsteps
   defaultSurface: 2

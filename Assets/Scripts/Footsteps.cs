@@ -5,7 +5,7 @@ using UnityEngine;
 /// the Kenney Impact Sounds already filled in, so there is nothing to set up by hand.
 ///
 /// The sound depends on what you are standing on: wood on bridges, planks and boardwalks, otherwise the
-/// world's own ground (snow in Ice, grass in Forest, stone in Cliffs). Volume follows the Effects slider.
+/// world's own ground (snow in Ice, grass in Forest, stone in Cliffs). Volume follows the Master Volume slider.
 /// </summary>
 public class Footsteps : MonoBehaviour
 {
@@ -25,19 +25,18 @@ public class Footsteps : MonoBehaviour
 
     void Start()
     {
-        // this sits on its own object in the level (not on the player), so look the player up
         player = FindAnyObjectByType<PlayerMovement>();
         if (player == null) { enabled = false; return; }
 
         source = gameObject.AddComponent<AudioSource>();
         source.playOnAwake = false;
-        source.spatialBlend = 0f;   // 2D sound: same volume wherever this object is
+        source.spatialBlend = 0f;
         lastPosition = player.transform.position;
     }
 
     void Update()
     {
-        if (player == null || Time.deltaTime <= 0f) return;   // deltaTime is 0 while paused
+        if (player == null || Time.deltaTime <= 0f) return;
 
         Vector3 position = player.transform.position;
         Vector3 moved = position - lastPosition;
@@ -47,7 +46,7 @@ public class Footsteps : MonoBehaviour
         bool grounded = player.IsGrounded;
         if (grounded)
         {
-            if (!wasGrounded && airTime > 0.3f) Play(landing, 0.9f);   // a real jump or fall, not a small step down
+            if (!wasGrounded && airTime > 0.3f) Play(landing, 0.9f);
             airTime = 0f;
 
             float distance = moved.magnitude;
@@ -64,7 +63,6 @@ public class Footsteps : MonoBehaviour
         wasGrounded = grounded;
     }
 
-    // Wood if the player stands on a bridge, plank or boardwalk piece, otherwise the world's default surface
     Surface SurfaceUnderPlayer()
     {
         if (Physics.Raycast(player.transform.position, Vector3.down, out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Ignore))
@@ -94,7 +92,7 @@ public class Footsteps : MonoBehaviour
     void Play(AudioClip[] clips, float loudness)
     {
         if (clips == null || clips.Length == 0) return;
-        source.pitch = Random.Range(0.92f, 1.08f);   // small random pitch so repeated steps don't sound identical
-        source.PlayOneShot(clips[Random.Range(0, clips.Length)], volume * loudness * GameSettings.SfxVolume);
+        source.pitch = Random.Range(0.92f, 1.08f);
+        source.PlayOneShot(clips[Random.Range(0, clips.Length)], volume * loudness);
     }
 }

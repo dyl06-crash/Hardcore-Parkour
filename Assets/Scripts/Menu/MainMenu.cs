@@ -43,8 +43,7 @@ public class MainMenu : MonoBehaviour
 
     // Set once a level load or quit has started, so further button presses are ignored
     bool busy;
-    float musicBase = 1f;  // volumes set in the scene, before the Settings sliders scale them
-    float sfxBase = 1f;
+    float musicVolume = 1f;
     Coroutine hintRoutine;
     SettingsMenu settings;
 
@@ -57,13 +56,7 @@ public class MainMenu : MonoBehaviour
 
         if (confirmYesButton != null) confirmYesButton.onClick.AddListener(OnConfirmYes);
         if (confirmNoButton != null) confirmNoButton.onClick.AddListener(CloseConfirm);
-
-        if (music != null) musicBase = music.volume;
-        if (sfx != null) sfxBase = sfx.volume;
     }
-
-    void OnEnable() => GameSettings.Changed += ApplyVolumes;
-    void OnDisable() => GameSettings.Changed -= ApplyVolumes;
 
     void Start()
     {
@@ -79,7 +72,7 @@ public class MainMenu : MonoBehaviour
 
         if (confirmPanel != null) confirmPanel.SetActive(false);
         if (hint != null) hint.alpha = 0f;
-        ApplyVolumes();
+        if (music != null) musicVolume = music.volume;
 
         // Settings screen, styled like the New Game confirmation box
         settings = SettingsMenu.Create(transform, MakeSettingsTheme());
@@ -211,7 +204,7 @@ public class MainMenu : MonoBehaviour
         {
             float k = Mathf.SmoothStep(0f, 1f, t / fadeTime);
             fader.alpha = Mathf.Lerp(from, to, k);
-            if (fadeMusic && music != null) music.volume = Mathf.Lerp(musicBase * GameSettings.MusicVolume, 0f, k);
+            if (fadeMusic && music != null) music.volume = Mathf.Lerp(musicVolume, 0f, k);
             yield return null;
         }
         fader.alpha = to;
@@ -236,14 +229,6 @@ public class MainMenu : MonoBehaviour
         hint.alpha = 0f;
     }
 
-    /// Music / Effects sliders scale the volumes the scene was built with.
-    void ApplyVolumes()
-    {
-        if (busy) return; // don't fight the fade-out
-        if (music != null) music.volume = musicBase * GameSettings.MusicVolume;
-        if (sfx != null) sfx.volume = sfxBase * GameSettings.SfxVolume;
-    }
-
     /// Cream box, ink text and leaf-green highlights, matching the rest of the main menu.
     SettingsTheme MakeSettingsTheme()
     {
@@ -261,7 +246,6 @@ public class MainMenu : MonoBehaviour
             panel = cream,
             title = ink,
             text = ink,
-            section = new Color(0.25f, 0.5f, 0.3f),
             rowSelected = new Color(leaf.r, leaf.g, leaf.b, 0.35f),
             track = new Color(ink.r, ink.g, ink.b, 0.15f),
             fill = leafDark,

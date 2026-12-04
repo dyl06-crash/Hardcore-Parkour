@@ -16,7 +16,6 @@ public class SettingsTheme
     public Color panel = GameUI.PanelColor;
     public Color title = Color.white;
     public Color text = Color.white;
-    public Color section = new Color(0.55f, 0.85f, 0.5f);    // AUDIO / CONTROLS / VIDEO headings
     public Color rowSelected = new Color(1f, 1f, 1f, 0.08f);
     public Color track = new Color(1f, 1f, 1f, 0.15f);       // slider background
     public Color fill = GameUI.ButtonHover;                  // slider filled part
@@ -27,15 +26,13 @@ public class SettingsTheme
     public Color buttonPressed = GameUI.ButtonPressed;
     public Color buttonText = Color.white;
     public Sprite sprite;                                    // rounded box sprite, or null for flat boxes
-    public AudioSource sfx;                                  // plays changeSound (null = no sounds)
+    public AudioSource sfx;
     public AudioClip changeSound;                            // tick when a value changes / a button is hovered
 
     /// <summary>Flat dark green look of the in-game pause menu.</summary>
     public static SettingsTheme Pause() => new SettingsTheme();
 }
 
-/// <summary>The settings screen. Made by Create() (MainMenu and PauseMenu each make one); every row reads and
-/// writes GameSettings directly, so changes apply immediately.</summary>
 public class SettingsMenu : MonoBehaviour
 {
     /// <summary>Runs after Close() (Back button or Esc).</summary>
@@ -43,10 +40,8 @@ public class SettingsMenu : MonoBehaviour
 
     public bool IsOpen => gameObject.activeSelf;
 
-    // Layout sizes in canvas units
-    const float RowWidth = 900f, RowHeight = 52f, RowGap = 4f, HeaderHeight = 40f;
+    const float RowWidth = 900f, RowHeight = 52f, RowGap = 10f;
     const float ControlLeft = -10f, ControlRight = 420f; // x range of the control part of each row
-    static readonly string[] OffOn = { "Off", "On" };
 
     SettingsTheme theme;
     RectTransform panel;
@@ -55,12 +50,10 @@ public class SettingsMenu : MonoBehaviour
     readonly List<Selectable> order = new List<Selectable>(); // rows top to bottom, for keyboard/gamepad
     readonly List<Action> refreshers = new List<Action>();    // re-read every value from GameSettings
     Button resetButton, backButton;
-    List<Vector2Int> resolutions = new List<Vector2Int>();
-    float lastTick; // Time.unscaledTime of the last tick sound (see Tick)
+    float lastTick;
 
     // ------------------------------------------------------------------ public
 
-    /// <summary>Builds the screen under parent (stretched to fill it) and leaves it hidden until Open().</summary>
     public static SettingsMenu Create(Transform parent, SettingsTheme theme)
     {
         var rect = UI("Settings Menu", parent);
@@ -77,7 +70,6 @@ public class SettingsMenu : MonoBehaviour
         return menu;
     }
 
-    /// <summary>Shows the screen with fresh values and selects the first row for keyboard/gamepad.</summary>
     public void Open()
     {
         RefreshAll();
@@ -91,7 +83,6 @@ public class SettingsMenu : MonoBehaviour
         }
     }
 
-    /// <summary>Saves settings to disk, hides the screen and raises Closed. Does nothing if already closed.</summary>
     public void Close()
     {
         if (!IsOpen) return;
@@ -114,46 +105,24 @@ public class SettingsMenu : MonoBehaviour
         var title = Text(panel, "Title", "SETTINGS", 60f, theme.title, TextAlignmentOptions.Center, true);
         title.characterSpacing = 4f;
         PlaceTop(title.rectTransform, 0f, -62f, RowWidth, 90f);
-        cursorY = -122f;
+        cursorY = -130f;
 
-        Section("AUDIO");
         AddSlider("Master Volume", 0f, 1f, 0.01f, () => GameSettings.MasterVolume, v => GameSettings.MasterVolume = v, Percent);
-        AddSlider("Music Volume", 0f, 1f, 0.01f, () => GameSettings.MusicVolume, v => GameSettings.MusicVolume = v, Percent);
-        AddSlider("Effects Volume", 0f, 1f, 0.01f, () => GameSettings.SfxVolume, v => GameSettings.SfxVolume = v, Percent);
-
-        Section("CONTROLS");
         AddSlider("Mouse Sensitivity", GameSettings.MinSensitivity, GameSettings.MaxSensitivity, 0.05f,
                   () => GameSettings.MouseSensitivity, v => GameSettings.MouseSensitivity = v, v => v.ToString("0.00") + "x");
-        AddToggle("Invert Mouse Y", () => GameSettings.InvertY, on => GameSettings.InvertY = on);
         AddSlider("Field of View", GameSettings.MinFieldOfView, GameSettings.MaxFieldOfView, 1f,
                   () => GameSettings.FieldOfView, v => GameSettings.FieldOfView = v, v => Mathf.RoundToInt(v).ToString());
-
-        Section("VIDEO");
-        AddToggle("Fullscreen", () => GameSettings.Fullscreen, on => GameSettings.Fullscreen = on);
-        AddCycler("Resolution", ResolutionNames, () => resolutions.IndexOf(GameSettings.Resolution),
-                  i => GameSettings.SetResolution(resolutions[i].x, resolutions[i].y));
-        AddCycler("Quality", QualityNames, () => GameSettings.QualityLevel, i => GameSettings.QualityLevel = i);
-        AddToggle("VSync", () => GameSettings.VSync, on => GameSettings.VSync = on);
 
         // Bottom buttons
         cursorY -= 22f;
         resetButton = MakeButton("Reset", "RESET", new Vector2(-150f, cursorY - 35f), new Vector2(280f, 70f), OnReset);
         backButton = MakeButton("Back", "BACK", new Vector2(150f, cursorY - 35f), new Vector2(280f, 70f), Close);
-        cursorY -= 70f + 36f; // button height + bottom margin
+        cursorY -= 70f + 36f;
 
-        // Rows were placed from the panel's top edge, so the panel can now be sized to fit them (-cursorY = height)
         panel.sizeDelta = new Vector2(RowWidth + 100f, -cursorY);
         panel.anchoredPosition = Vector2.zero;
 
         LinkNavigation();
-    }
-
-    void Section(string name)
-    {
-        var t = Text(panel, name, name, 26f, theme.section, TextAlignmentOptions.BottomLeft, true);
-        t.characterSpacing = 6f;
-        PlaceTop(t.rectTransform, 0f, cursorY - HeaderHeight / 2f, RowWidth - 40f, HeaderHeight);
-        cursorY -= HeaderHeight + 4f;
     }
 
     /// Background strip + label. Returns the row so a control can be added on its right half.
@@ -173,8 +142,6 @@ public class SettingsMenu : MonoBehaviour
         return bg.rectTransform;
     }
 
-    /// Slider row with a value label. snap = step the value is rounded to (0.01 = whole percents),
-    /// get/set read and write the GameSettings value, format turns it into the label text.
     void AddSlider(string label, float min, float max, float snap, Func<float> get, Action<float> set, Func<float, string> format)
     {
         RectTransform rowRect = Row(label, out SettingsRow row);
@@ -225,7 +192,6 @@ public class SettingsMenu : MonoBehaviour
         var valueText = Text(rowRect, "Value", "", 30f, theme.text, TextAlignmentOptions.MidlineRight, true);
         PlaceCenter(valueText.rectTransform, ControlRight - valueWidth / 2f, 0f, valueWidth, RowHeight);
 
-        // Snap to the step, then only write to GameSettings (and tick) if the snapped value actually changed
         slider.onValueChanged.AddListener(v =>
         {
             v = Mathf.Clamp(Mathf.Round(v / snap) * snap, min, max);
@@ -244,54 +210,6 @@ public class SettingsMenu : MonoBehaviour
 
         row.control = slider;
         order.Add(slider);
-    }
-
-    /// An On/Off row is just a two-option cycler.
-    void AddToggle(string label, Func<bool> get, Action<bool> set)
-    {
-        AddCycler(label, () => OffOn, () => get() ? 1 : 0, i => set(i == 1));
-    }
-
-    /// "<  Value  >" row. options is a function so lists like the resolutions are rebuilt on every refresh.
-    void AddCycler(string label, Func<string[]> options, Func<int> get, Action<int> set)
-    {
-        RectTransform rowRect = Row(label, out SettingsRow row);
-
-        var root = UI("Picker", rowRect);
-        PlaceCenter(root, (ControlLeft + ControlRight) / 2f, 0f, ControlRight - ControlLeft, 44f);
-
-        var cycler = root.gameObject.AddComponent<SettingsCycler>();
-        cycler.transition = Selectable.Transition.None; // the row highlight shows selection
-
-        var valueText = Text(root, "Value", "", 30f, theme.text, TextAlignmentOptions.Center, true);
-        Stretch(valueText.rectTransform);
-        cycler.valueText = valueText;
-
-        float arrowX = (ControlRight - ControlLeft) / 2f - 26f; // 26 = half of an arrow's 52 width
-        Arrow(root, "Left", "<", -arrowX, () => cycler.Step(-1));
-        Arrow(root, "Right", ">", arrowX, () => cycler.Step(1));
-
-        cycler.onChanged = i => { set(i); Tick(); };
-        refreshers.Add(() => cycler.SetOptions(options(), get()));
-
-        row.control = cycler;
-        order.Add(cycler);
-    }
-
-    void Arrow(RectTransform parent, string name, string symbol, float x, Action onClick)
-    {
-        var image = Img(name + " Arrow", parent, theme.sprite, Color.white);
-        PlaceCenter(image.rectTransform, x, 0f, 52f, 44f);
-
-        var button = image.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        button.colors = Tint(theme.button, theme.buttonHover, theme.buttonPressed);
-        button.navigation = new Navigation { mode = Navigation.Mode.None }; // clicking keeps the row selected
-        button.onClick.AddListener(() => onClick());
-
-        var text = Text(image.rectTransform, "Label", symbol, 30f, theme.buttonText, TextAlignmentOptions.Center, true);
-        text.richText = false; // so "<" isn't read as a tag
-        Stretch(text.rectTransform);
     }
 
     Button MakeButton(string name, string label, Vector2 topPosition, Vector2 size, Action onClick)
@@ -318,7 +236,6 @@ public class SettingsMenu : MonoBehaviour
     }
 
     /// Up/down walks the rows, left/right changes values. Bottom: Reset <-> Back.
-    /// Wraps around: first row up / last row down go to Back, and down from either button goes to the first row.
     void LinkNavigation()
     {
         for (int i = 0; i < order.Count; i++)
@@ -339,10 +256,8 @@ public class SettingsMenu : MonoBehaviour
 
     // ------------------------------------------------------------------ behaviour
 
-    /// Re-reads every row from GameSettings. The resolution list is rebuilt first because that row's getter uses it.
     void RefreshAll()
     {
-        resolutions = GameSettings.AvailableResolutions();
         foreach (Action refresh in refreshers) refresh();
     }
 
@@ -353,26 +268,11 @@ public class SettingsMenu : MonoBehaviour
         Tick();
     }
 
-    string[] ResolutionNames()
-    {
-        var names = new string[resolutions.Count];
-        for (int i = 0; i < resolutions.Count; i++) names[i] = resolutions[i].x + " x " + resolutions[i].y;
-        return names;
-    }
-
-    static string[] QualityNames()
-    {
-        var names = new string[QualitySettings.names.Length];
-        for (int i = 0; i < names.Length; i++) names[i] = GameSettings.QualityName(i);
-        return names;
-    }
-
     static string Percent(float v) => Mathf.RoundToInt(v * 100f) + "%";
 
     void Tick()
     {
-        // Rate-limited (one per 0.06 s) so dragging a slider doesn't machine-gun the sound.
-        // Unscaled time because the pause menu sets Time.timeScale to 0.
+        // Rate-limited so dragging a slider doesn't machine-gun the sound
         if (theme.sfx == null || theme.changeSound == null || Time.unscaledTime - lastTick < 0.06f) return;
         lastTick = Time.unscaledTime;
         theme.sfx.PlayOneShot(theme.changeSound, 0.6f);
@@ -380,7 +280,6 @@ public class SettingsMenu : MonoBehaviour
 
     // ------------------------------------------------------------------ UI helpers
 
-    /// Selected uses the hover color, so keyboard/gamepad focus looks the same as mouse hover.
     static ColorBlock Tint(Color normal, Color highlighted, Color pressed)
     {
         ColorBlock c = ColorBlock.defaultColorBlock;
@@ -424,7 +323,7 @@ public class SettingsMenu : MonoBehaviour
         t.alignment = alignment;
         t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
         t.textWrappingMode = TextWrappingModes.NoWrap;
-        t.raycastTarget = false; // labels never block clicks meant for the row or its control
+        t.raycastTarget = false;
         return t;
     }
 
