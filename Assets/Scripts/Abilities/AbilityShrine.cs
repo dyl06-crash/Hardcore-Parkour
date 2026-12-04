@@ -1,12 +1,13 @@
 //Written by Dylan Meyer 10/20/2026
 using UnityEngine;
 /// <summary>
-/// Ability pickup (the Shrine prefabs). Needs a solid, non-trigger collider: the player looks at it and
-/// presses E (PlayerInteractor) to unlock the chosen ability, which is also saved in AbilityProgress.
+/// Put on a GameObject to have it become "interactible". 
+/// Pressing "E" when looking at the object unlocks the ability that is assigned to it.
 /// </summary>
 
 public class AbilityShrine : MonoBehaviour, IInteractable
 {
+    // Class Tools.
     public AbilityType ability;
     // Hide the shrine once used (or straight away when it isn't needed in this level)
     public bool disableAfterUse = true;
@@ -29,6 +30,7 @@ public class AbilityShrine : MonoBehaviour, IInteractable
         }
     }
 
+    // If player interacts with this item, run this.
     public void Interact(PlayerMovement player)
     {
         if (used) return;

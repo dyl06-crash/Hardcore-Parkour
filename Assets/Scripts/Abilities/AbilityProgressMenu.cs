@@ -2,10 +2,8 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
-
 /// <summary>
-/// Editor-only menu item (Tools > Clear Saved Abilities) that wipes the saved unlocked abilities,
-/// e.g. to test shrines again. The #if keeps UnityEditor code out of builds, since this isn't in an Editor folder.
+/// Debug menu to clear abilities if the "Save to disk" option in Ability Progress is set to True. (For Testing)
 /// </summary>
 public static class AbilityProgressMenu
 {
