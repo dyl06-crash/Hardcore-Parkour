@@ -2,7 +2,9 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
-
+/// <summary>
+/// Debug menu to clear abilities if the "Save to disk" option in Ability Progress is set to True. (For Testing)
+/// </summary>
 public static class AbilityProgressMenu
 {
     [MenuItem("Tools/Clear Saved Abilities")]

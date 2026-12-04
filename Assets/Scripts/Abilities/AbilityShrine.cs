@@ -1,11 +1,13 @@
 //Written by Dylan Meyer 10/20/2026
 using UnityEngine;
 /// <summary>
-/// Put on a GameObject with a trigger collider. Walking into it unlocks the chosen ability
+/// Put on a GameObject to have it become "interactible". 
+/// Pressing "E" when looking at the object unlocks the ability that is assigned to it.
 /// </summary>
 
 public class AbilityShrine : MonoBehaviour, IInteractable
 {
+    // Class Tools.
     public AbilityType ability;
     public bool disableAfterUse = true;
 
@@ -24,6 +26,7 @@ public class AbilityShrine : MonoBehaviour, IInteractable
         }
     }
 
+    // If player interacts with this item, run this.
     public void Interact(PlayerMovement player)
     {
         if (used) return;
