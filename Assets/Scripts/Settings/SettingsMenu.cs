@@ -16,7 +16,6 @@ public class SettingsTheme
     public Color panel = GameUI.PanelColor;
     public Color title = Color.white;
     public Color text = Color.white;
-    public Color section = new Color(0.55f, 0.85f, 0.5f);    // AUDIO / CONTROLS / VIDEO headings
     public Color rowSelected = new Color(1f, 1f, 1f, 0.08f);
     public Color track = new Color(1f, 1f, 1f, 0.15f);       // slider background
     public Color fill = GameUI.ButtonHover;                  // slider filled part
@@ -41,9 +40,8 @@ public class SettingsMenu : MonoBehaviour
 
     public bool IsOpen => gameObject.activeSelf;
 
-    const float RowWidth = 900f, RowHeight = 52f, RowGap = 4f, HeaderHeight = 40f;
+    const float RowWidth = 900f, RowHeight = 52f, RowGap = 10f;
     const float ControlLeft = -10f, ControlRight = 420f; // x range of the control part of each row
-    static readonly string[] OffOn = { "Off", "On" };
 
     SettingsTheme theme;
     RectTransform panel;
@@ -52,7 +50,6 @@ public class SettingsMenu : MonoBehaviour
     readonly List<Selectable> order = new List<Selectable>(); // rows top to bottom, for keyboard/gamepad
     readonly List<Action> refreshers = new List<Action>();    // re-read every value from GameSettings
     Button resetButton, backButton;
-    List<Vector2Int> resolutions = new List<Vector2Int>();
     float lastTick;
 
     // ------------------------------------------------------------------ public
@@ -108,26 +105,13 @@ public class SettingsMenu : MonoBehaviour
         var title = Text(panel, "Title", "SETTINGS", 60f, theme.title, TextAlignmentOptions.Center, true);
         title.characterSpacing = 4f;
         PlaceTop(title.rectTransform, 0f, -62f, RowWidth, 90f);
-        cursorY = -122f;
+        cursorY = -130f;
 
-        Section("AUDIO");
         AddSlider("Master Volume", 0f, 1f, 0.01f, () => GameSettings.MasterVolume, v => GameSettings.MasterVolume = v, Percent);
-        AddSlider("Music Volume", 0f, 1f, 0.01f, () => GameSettings.MusicVolume, v => GameSettings.MusicVolume = v, Percent);
-        AddSlider("Effects Volume", 0f, 1f, 0.01f, () => GameSettings.SfxVolume, v => GameSettings.SfxVolume = v, Percent);
-
-        Section("CONTROLS");
         AddSlider("Mouse Sensitivity", GameSettings.MinSensitivity, GameSettings.MaxSensitivity, 0.05f,
                   () => GameSettings.MouseSensitivity, v => GameSettings.MouseSensitivity = v, v => v.ToString("0.00") + "x");
-        AddToggle("Invert Mouse Y", () => GameSettings.InvertY, on => GameSettings.InvertY = on);
         AddSlider("Field of View", GameSettings.MinFieldOfView, GameSettings.MaxFieldOfView, 1f,
                   () => GameSettings.FieldOfView, v => GameSettings.FieldOfView = v, v => Mathf.RoundToInt(v).ToString());
-
-        Section("VIDEO");
-        AddToggle("Fullscreen", () => GameSettings.Fullscreen, on => GameSettings.Fullscreen = on);
-        AddCycler("Resolution", ResolutionNames, () => resolutions.IndexOf(GameSettings.Resolution),
-                  i => GameSettings.SetResolution(resolutions[i].x, resolutions[i].y));
-        AddCycler("Quality", QualityNames, () => GameSettings.QualityLevel, i => GameSettings.QualityLevel = i);
-        AddToggle("VSync", () => GameSettings.VSync, on => GameSettings.VSync = on);
 
         // Bottom buttons
         cursorY -= 22f;
@@ -139,14 +123,6 @@ public class SettingsMenu : MonoBehaviour
         panel.anchoredPosition = Vector2.zero;
 
         LinkNavigation();
-    }
-
-    void Section(string name)
-    {
-        var t = Text(panel, name, name, 26f, theme.section, TextAlignmentOptions.BottomLeft, true);
-        t.characterSpacing = 6f;
-        PlaceTop(t.rectTransform, 0f, cursorY - HeaderHeight / 2f, RowWidth - 40f, HeaderHeight);
-        cursorY -= HeaderHeight + 4f;
     }
 
     /// Background strip + label. Returns the row so a control can be added on its right half.
@@ -236,52 +212,6 @@ public class SettingsMenu : MonoBehaviour
         order.Add(slider);
     }
 
-    void AddToggle(string label, Func<bool> get, Action<bool> set)
-    {
-        AddCycler(label, () => OffOn, () => get() ? 1 : 0, i => set(i == 1));
-    }
-
-    void AddCycler(string label, Func<string[]> options, Func<int> get, Action<int> set)
-    {
-        RectTransform rowRect = Row(label, out SettingsRow row);
-
-        var root = UI("Picker", rowRect);
-        PlaceCenter(root, (ControlLeft + ControlRight) / 2f, 0f, ControlRight - ControlLeft, 44f);
-
-        var cycler = root.gameObject.AddComponent<SettingsCycler>();
-        cycler.transition = Selectable.Transition.None; // the row highlight shows selection
-
-        var valueText = Text(root, "Value", "", 30f, theme.text, TextAlignmentOptions.Center, true);
-        Stretch(valueText.rectTransform);
-        cycler.valueText = valueText;
-
-        float arrowX = (ControlRight - ControlLeft) / 2f - 26f;
-        Arrow(root, "Left", "<", -arrowX, () => cycler.Step(-1));
-        Arrow(root, "Right", ">", arrowX, () => cycler.Step(1));
-
-        cycler.onChanged = i => { set(i); Tick(); };
-        refreshers.Add(() => cycler.SetOptions(options(), get()));
-
-        row.control = cycler;
-        order.Add(cycler);
-    }
-
-    void Arrow(RectTransform parent, string name, string symbol, float x, Action onClick)
-    {
-        var image = Img(name + " Arrow", parent, theme.sprite, Color.white);
-        PlaceCenter(image.rectTransform, x, 0f, 52f, 44f);
-
-        var button = image.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        button.colors = Tint(theme.button, theme.buttonHover, theme.buttonPressed);
-        button.navigation = new Navigation { mode = Navigation.Mode.None }; // clicking keeps the row selected
-        button.onClick.AddListener(() => onClick());
-
-        var text = Text(image.rectTransform, "Label", symbol, 30f, theme.buttonText, TextAlignmentOptions.Center, true);
-        text.richText = false; // so "<" isn't read as a tag
-        Stretch(text.rectTransform);
-    }
-
     Button MakeButton(string name, string label, Vector2 topPosition, Vector2 size, Action onClick)
     {
         var image = Img(name + " Button", panel, theme.sprite, Color.white);
@@ -328,7 +258,6 @@ public class SettingsMenu : MonoBehaviour
 
     void RefreshAll()
     {
-        resolutions = GameSettings.AvailableResolutions();
         foreach (Action refresh in refreshers) refresh();
     }
 
@@ -337,20 +266,6 @@ public class SettingsMenu : MonoBehaviour
         GameSettings.ResetToDefaults();
         RefreshAll();
         Tick();
-    }
-
-    string[] ResolutionNames()
-    {
-        var names = new string[resolutions.Count];
-        for (int i = 0; i < resolutions.Count; i++) names[i] = resolutions[i].x + " x " + resolutions[i].y;
-        return names;
-    }
-
-    static string[] QualityNames()
-    {
-        var names = new string[QualitySettings.names.Length];
-        for (int i = 0; i < names.Length; i++) names[i] = GameSettings.QualityName(i);
-        return names;
     }
 
     static string Percent(float v) => Mathf.RoundToInt(v * 100f) + "%";
