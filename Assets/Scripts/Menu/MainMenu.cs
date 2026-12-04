@@ -1,5 +1,4 @@
 // Main menu: Continue / New Game / Settings / Exit
-// The scene is made by Tools > Hardcore Parkour > Build Main Menu, which also fills in these references.
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -8,6 +7,10 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+/// <summary>
+/// Sits on the main menu Canvas and runs its buttons, New Game confirmation, Settings screen, fades and volumes.
+/// The scene is made by Tools > Hardcore Parkour > Build Main Menu, which also fills in these references.
+/// </summary>
 public class MainMenu : MonoBehaviour
 {
     [Header("Main buttons")]
@@ -29,6 +32,7 @@ public class MainMenu : MonoBehaviour
 
     [Header("Fade to black")]
     public CanvasGroup fader;
+    // Seconds per fade (in when the menu opens, out before loading a level or quitting)
     public float fadeTime = 0.6f;
 
     [Header("Audio")]
@@ -37,6 +41,7 @@ public class MainMenu : MonoBehaviour
     public AudioClip clickSound;
     public AudioClip backSound;
 
+    // Set once a level load or quit has started, so further button presses are ignored
     bool busy;
     float musicBase = 1f;  // volumes set in the scene, before the Settings sliders scale them
     float sfxBase = 1f;
@@ -127,6 +132,7 @@ public class MainMenu : MonoBehaviour
         if (busy) return;
         Play(clickSound);
         settings.Open();
+        // Open() moves the Settings panel to the front, so put the fader back on top
         if (fader != null) fader.transform.SetAsLastSibling();
     }
 
@@ -193,11 +199,13 @@ public class MainMenu : MonoBehaviour
 #endif
     }
 
-    /// Fades the black overlay (and optionally the music). Uses unscaled time so it works even if paused.
+    /// Fades the black overlay from/to the given alpha; fadeMusic also fades the music out to silence.
+    /// Uses unscaled time so it works even if paused.
     IEnumerator Fade(float from, float to, bool fadeMusic)
     {
         if (fader == null) yield break;
 
+        // Block clicks while fading; keep blocking afterwards only if the screen ends up black
         fader.blocksRaycasts = true;
         for (float t = 0f; t < fadeTime; t += Time.unscaledDeltaTime)
         {
@@ -218,6 +226,7 @@ public class MainMenu : MonoBehaviour
         hintRoutine = StartCoroutine(HintRoutine());
     }
 
+    // Fade in over 0.15 s, hold for 1.8 s, fade out over 0.5 s (all real time)
     IEnumerator HintRoutine()
     {
         for (float t = 0f; t < 0.15f; t += Time.unscaledDeltaTime) { hint.alpha = t / 0.15f; yield return null; }
@@ -244,6 +253,7 @@ public class MainMenu : MonoBehaviour
         Color leaf = new Color(0.55f, 0.85f, 0.5f);
         Color leafDark = new Color(0.4f, 0.7f, 0.42f);
 
+        // Reuse the menu buttons' hover tick for Settings value changes and button hovers
         var fx = continueButton.GetComponent<MenuButtonFx>();
         return new SettingsTheme
         {

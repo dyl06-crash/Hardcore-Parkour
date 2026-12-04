@@ -4,15 +4,17 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Remembers which abilities the player has unlocked. Being static, it survives scene loads,
-/// and it's also writen to PlayerPrefs so it survives quitting the game
+/// Remembers which abilities the player has unlocked (shrines add to it, New Game clears it). Being static,
+/// it survives scene loads; when PersistToDisk is on it is also written to PlayerPrefs so it survives quitting.
+/// Only scenes without a LevelLoadout (e.g. Practice) give the player these abilities.
 /// </summary>
 public static class AbilityProgress
 {
+    // PlayerPrefs save key; the value is a comma-separated list of AbilityType names, e.g. "Sprint,Dash"
     const string PrefsKey = "UnlockedAbilities";
 
     /// <summary>
-    /// flase = abilities carry over between levels but reset every time you press Play (FOR TESTING)
+    /// false = abilities carry over between levels but reset every time you press Play (FOR TESTING)
     /// true = also saved to disk, so they survive quitting the game (Turn on for finished game)
     /// </summary>
     public static bool PersistToDisk = false;
@@ -25,6 +27,7 @@ public static class AbilityProgress
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => unlocked = null;
 
+    // Builds the set on first use, loading the saved list from PlayerPrefs if PersistToDisk is on
     static void Init()
     {
         if (unlocked != null) return;

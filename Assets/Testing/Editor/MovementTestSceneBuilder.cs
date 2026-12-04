@@ -5,8 +5,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Builds a movement test course. Put this file in Assets/Editor/
-/// then use the menu: Tools > Create Movement Test Scene
+/// Builds Assets/Scenes/MovementTest.unity: a grey-box course (ramps, stairs, jump pillars, gaps, beams, tunnel)
+/// for tuning player movement. Menu: Tools > Create Movement Test Scene
+/// Every block goes on the Ground layer (added if missing), the layer the player can jump off.
+/// Running it again replaces the scene; the Player is not added, so drop yours at SpawnPoint.
 /// </summary>
 public static class MovementTestSceneBuilder
 {
@@ -14,6 +16,7 @@ public static class MovementTestSceneBuilder
     const string ScenePath = "Assets/Scenes/MovementTest.unity";
     const string MatFolder = "Assets/Materials/MovementTest";
 
+    // Set up by Build() and used by Block(): parent object, Ground layer index, one colour per section
     static Transform root;
     static int groundLayer;
     static Material matFloor, matRamp, matStep, matJump, matGap, matBeam, matMisc;
@@ -87,6 +90,7 @@ public static class MovementTestSceneBuilder
             float a = angles[i];
             float rad = a * Mathf.Deg2Rad;
             Vector3 start = new Vector3(-45f + i * 7f, 0f, 10f);
+            // Up-slope direction; the -a X rotation below tilts the block the same way, so its low end sits at start
             Vector3 dir = new Vector3(0, Mathf.Sin(rad), Mathf.Cos(rad));
             Vector3 center = start + dir * (length / 2f);
             Block("Ramp_" + a + "deg", center, new Vector3(4, 0.5f, length), matRamp, new Vector3(-a, 0, 0));
@@ -164,7 +168,7 @@ public static class MovementTestSceneBuilder
     {
         float x = 50f;
         float z = 15f;
-        float clearance = 2.2f;
+        float clearance = 2.2f; // floor to underside of the ceiling (m)
         Block("Tunnel_WallL", new Vector3(x - 2.75f, 1.5f, z), new Vector3(0.5f, 3, 8), matMisc);
         Block("Tunnel_WallR", new Vector3(x + 2.75f, 1.5f, z), new Vector3(0.5f, 3, 8), matMisc);
         Block("Tunnel_Ceiling", new Vector3(x, clearance + 0.25f, z), new Vector3(6, 0.5f, 8), matMisc);
@@ -172,6 +176,7 @@ public static class MovementTestSceneBuilder
 
     // ---------- Helpers ----------
 
+    // Static cube on the Ground layer: world-space center and size (m), optional world rotation in degrees
     static GameObject Block(string name, Vector3 center, Vector3 size, Material mat, Vector3? euler = null)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -186,6 +191,7 @@ public static class MovementTestSceneBuilder
         return go;
     }
 
+    // Reuses the material asset if it already exists, otherwise creates a URP Lit one (Standard without URP)
     static Material MakeMat(string name, Color color)
     {
         string path = MatFolder + "/" + name + ".mat";
@@ -200,6 +206,8 @@ public static class MovementTestSceneBuilder
         return m;
     }
 
+    // Returns the layer's index, adding it to TagManager if needed. Layers 0-7 are Unity's own,
+    // so it takes the first empty user slot from 8 up.
     static int EnsureLayer(string layerName)
     {
         int existing = LayerMask.NameToLayer(layerName);
@@ -221,6 +229,7 @@ public static class MovementTestSceneBuilder
         return 0;
     }
 
+    // Creates one folder level only (the parent must exist), so Build() makes parents first
     static void EnsureFolder(string path)
     {
         if (AssetDatabase.IsValidFolder(path)) return;

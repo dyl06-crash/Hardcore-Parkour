@@ -16,7 +16,8 @@ public static class BestTimes
         }
     }
 
-    // Levels in Level Select (add new ones here + in Build Profiles)
+    // Timed levels, in Level Select order (add new ones here + in Build Profiles).
+    // Only these scenes get a stopwatch; PauseMenu lays them out 3 per column, one world per column.
     public static readonly LevelInfo[] Levels =
     {
         new LevelInfo("Ice_1", "Ice 1"),
@@ -65,7 +66,7 @@ public static class BestTimes
         PlayerPrefs.Save();
     }
 
-    // 83.456 seconds -> "1:23.45"
+    // 83.456 seconds -> "1:23.45" (rounds down to the hundredth)
     public static string Format(float seconds)
     {
         int hundredths = (int)(seconds * 100f);   // whole time in 1/100ths of a second

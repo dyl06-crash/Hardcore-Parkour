@@ -8,11 +8,13 @@ using UnityEngine;
 public class MenuCharacterPose : MonoBehaviour
 {
     public AnimationClip clip;
+    // Playback speed multiplier (1 = normal)
     public float speed = 1f;
 
     void Update()
     {
         if (clip == null) return;
+        // Poses the model directly at the looped time; the minimum length avoids Repeat by zero on an empty clip
         float length = Mathf.Max(clip.length, 0.01f);
         clip.SampleAnimation(gameObject, Mathf.Repeat(Time.time * speed, length));
     }

@@ -1,4 +1,5 @@
 // Put this next to an AudioSource so the Music or Effects slider in Settings controls it.
+// LevelPolish adds one (Music channel) to each level's "Music" object.
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
@@ -25,6 +26,7 @@ public class AudioVolume : MonoBehaviour
 
     void OnDisable() => GameSettings.Changed -= Apply;
 
+    // Master volume isn't applied here: GameSettings puts it on AudioListener.volume, which scales every source
     void Apply()
     {
         float setting = channel == Channel.Music ? GameSettings.MusicVolume : GameSettings.SfxVolume;

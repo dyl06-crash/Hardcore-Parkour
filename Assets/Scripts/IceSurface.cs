@@ -8,12 +8,13 @@ public class IceSurface : MonoBehaviour
     [Tooltip("Player grip on this ice (normal ground is 50). Lower = slipperier.")]
     public float iceGrip = 8f;
 
+    // Shared by every ice surface: there is one player and one normal grip to restore
     static PlayerMovement player;   // the player in this scene
     static float normalGrip;        // their grip before we changed it
     static bool onIce;              // are we currently lowering it
     static int lastCheckedFrame = -1;
 
-    // Clears the statics each Play (our project skips domain reload)
+    // Clears the statics each Play, so they are still reset if domain reload is turned off (Enter Play Mode Options)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
     {
@@ -55,7 +56,8 @@ public class IceSurface : MonoBehaviour
     {
         if (!player.IsGrounded) return null;   // in the air = normal air control
 
-        // Same downward check PlayerMovement uses for the ground
+        // Like PlayerMovement's ground ray, but 0.3 m past the feet (a bit more than its groundCheckExtra) so it
+        // still finds the ice whenever the player counts as grounded
         Bounds b = player.GetComponent<CharacterController>().bounds;
         if (Physics.Raycast(b.center, Vector3.down, out RaycastHit hit, b.extents.y + 0.3f,
                             player.Ground, QueryTriggerInteraction.Ignore))

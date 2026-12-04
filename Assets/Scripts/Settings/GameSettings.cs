@@ -1,5 +1,7 @@
 // Player settings: volume, mouse, field of view and display options.
 // Values are saved in PlayerPrefs and applied as soon as they change.
+// Static, so nothing goes in a scene: scripts read the properties and listen to Changed
+// (PlayerCamera, AudioVolume, MainMenu); SettingsMenu is the UI that edits them.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,6 +9,7 @@ using UnityEngine;
 public static class GameSettings
 {
     // ---------- Ranges and defaults ----------
+    // Volumes are 0-1 multipliers (1 = full volume)
     public const float DefaultMasterVolume = 1f;
     public const float DefaultMusicVolume = 0.8f;
     public const float DefaultSfxVolume = 1f;
@@ -14,6 +17,7 @@ public static class GameSettings
     public const float MinSensitivity = 0.25f, MaxSensitivity = 2.75f, DefaultSensitivity = 1f; // multiplier on PlayerCamera.mouseSensitivity
     public const float MinFieldOfView = 60f, MaxFieldOfView = 110f, DefaultFieldOfView = 60f;  // 60 = the player prefab's camera
 
+    // PlayerPrefs keys are "Settings." + name, e.g. "Settings.MasterVolume"
     const string Prefix = "Settings.";
 
     /// <summary>Runs whenever any setting changes (sliders, Reset to Defaults...).</summary>
@@ -23,10 +27,11 @@ public static class GameSettings
     static bool invertY, vSync, fullscreen;
     static int qualityLevel, resolutionWidth, resolutionHeight;
 
-    // Clears the event each Play (the project skips domain reload), then loads the saved values
+    // Clears the event each Play in case "Enter Play Mode Options" has domain reload turned off
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => Changed = null;
 
+    // Loads the saved values before the first scene loads, so every script's Awake/Start already sees them
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Load()
     {
@@ -64,7 +69,7 @@ public static class GameSettings
         set { musicVolume = Mathf.Clamp01(value); Save("MusicVolume", musicVolume); }
     }
 
-    /// <summary>Multiplier for sound effect sources (see AudioVolume and MainMenu).</summary>
+    /// <summary>Multiplier for sound effect sources (see AudioVolume, MainMenu and Footsteps).</summary>
     public static float SfxVolume
     {
         get => sfxVolume;
@@ -94,6 +99,7 @@ public static class GameSettings
     }
 
     // ---------- Display (only visible in a build, the editor's Game view ignores these) ----------
+    // Fullscreen and resolution aren't put in PlayerPrefs: Unity remembers them itself (see Load).
 
     public static bool Fullscreen
     {
@@ -191,6 +197,7 @@ public static class GameSettings
         QualitySettings.vSyncCount = vSync ? 1 : 0; // the quality level sets its own vSync, so put ours back
     }
 
+    // Stores the value in memory (it reaches disk on SaveToDisk or when the game quits) and tells listeners
     static void Save(string key, float value) { PlayerPrefs.SetFloat(Prefix + key, value); Changed?.Invoke(); }
     static void Save(string key, int value) { PlayerPrefs.SetInt(Prefix + key, value); Changed?.Invoke(); }
 }

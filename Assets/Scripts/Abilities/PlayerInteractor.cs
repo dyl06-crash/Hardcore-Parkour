@@ -2,16 +2,18 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 /// <summary>
-/// Put on the player. Looks at whatever is in front of the camera and when the interact key is pressed, calls Interact on it.
+/// Put on the player. Looks at whatever is in front of the camera and, when the interact key (E)
+/// is pressed, calls Interact on it (e.g. an AbilityShrine).
 /// </summary>
 [RequireComponent (typeof(PlayerMovement))]
 public class PlayerInteractor : MonoBehaviour
 {
     public Camera playerCamera;
+    // How far from the camera you can interact, in metres
     public float interactRange = 3f;
     public LayerMask interactMask = ~0; //Everything by default
 
-    /// The interacable currently being looked at, or null. UI can read this for prompts
+    /// <summary>The interactable currently being looked at, or null. InteractionUI reads this for prompts.</summary>
     
     public IInteractable Current {  get; private set; }
 
@@ -41,9 +43,10 @@ public class PlayerInteractor : MonoBehaviour
     {
         Transform cam = playerCamera.transform;
 
+        //Trigger volumes are ignored so they don't block the ray; interactables need a solid collider
         if (!Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, interactRange, interactMask, QueryTriggerInteraction.Ignore)) return null;
 
-        //Collideer might be on a child of the object that has the script
+        //Collider might be on a child of the object that has the script
         return hit.collider.GetComponentInParent<IInteractable>();
     }
 

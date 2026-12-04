@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 // Esc menu: Resume, Level Select (with best times), Settings, Main Menu. Added by GameUI.
 public class PauseMenu : MonoBehaviour
 {
+    // True while the menu is open (the game is frozen with Time.timeScale = 0)
     public static bool IsPaused { get; private set; }
 
     GameObject root;        // dark background + both panels
@@ -19,7 +20,7 @@ public class PauseMenu : MonoBehaviour
     readonly List<Behaviour> playerScripts = new List<Behaviour>();          // scripts we turned off
     bool turnPlayerBackOn;                                                   // resume waiting for LateUpdate
 
-    // Clears the static each Play (our project skips domain reload)
+    // Clears the static each Play, so it's still reset if domain reload is turned off (Enter Play Mode Options)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => IsPaused = false;
 
@@ -105,7 +106,8 @@ public class PauseMenu : MonoBehaviour
         IsPaused = true;
         Time.timeScale = 0f; // freezes physics, the stopwatch and anything using Time.deltaTime
 
-        // Turn off movement, mouse look and interacting
+        // Turn off movement, mouse look and interacting.
+        // If a Resume is still waiting for LateUpdate, they're still off and already listed, so keep that list.
         if (!turnPlayerBackOn)
         {
             playerScripts.Clear();
@@ -144,6 +146,7 @@ public class PauseMenu : MonoBehaviour
         mainPanel.SetActive(true);
         levelPanel.SetActive(false);
         settings.Hide();
+        // Deselect the last clicked button so it doesn't stay highlighted
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
 

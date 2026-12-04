@@ -7,6 +7,7 @@ using UnityEngine;
 /// </summary>
 public class MenuFloat : MonoBehaviour
 {
+    // Bob amplitude in meters, speed in radians per second; phase is in radians
     public float bobHeight = 0.2f;
     public float bobSpeed = 0.6f;
     [Tooltip("Shifts the bob so neighbouring objects don't move in sync")]

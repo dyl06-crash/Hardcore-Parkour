@@ -1,8 +1,9 @@
 //Written by Dylan Meyer 10/20/2026
 using UnityEngine;
 /// <summary>
-/// Does nothing defaults for every hook, so each ability only overrides what it needs
-/// (Used instead of default interface methods, which Unity does reliably support.)
+/// Base class for every ability (Sprint, DoubleJump, Dash): do-nothing defaults for each IAbility hook,
+/// so an ability only overrides what it needs. Abilities are plain C# objects that PlayerMovement runs.
+/// (Used instead of default interface methods, which Unity doesn't reliably support.)
 /// </summary>
 public abstract class AbilityBase : IAbility
 {
