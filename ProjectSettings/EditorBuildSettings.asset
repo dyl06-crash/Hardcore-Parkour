@@ -32,6 +32,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Ice/Ice_3.unity
     guid: 19bb5a22dc373664eae4e6dad277283c
+  - enabled: 1
+    path: Assets/Scenes/Cliffs/Cliffs_1.unity
+    guid: 22466e3f5a320e048b1f41dac30be29a
+  - enabled: 1
+    path: Assets/Scenes/Cliffs/Cliffs_2.unity
+    guid: 50a3262cae4ccc14c967c9f59d585710
+  - enabled: 1
+    path: Assets/Scenes/Cliffs/Cliffs_3.unity
+    guid: 02d318ee5f73a3f4c9e345ce7d5baa7c
+  - enabled: 1
+    path: Assets/Scenes/Practice/Practice.unity
+    guid: bf46f2e3004783644867ada674850ddd
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: ff4fec46609521e409754857306fb5dd, type: 2}

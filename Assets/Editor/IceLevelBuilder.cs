@@ -25,6 +25,7 @@ public static partial class IceLevelBuilder
     const string MaterialFolder = "Assets/Textures/Materials";
     const string PlayerPrefab = "Assets/Player/PlayerCharControl.prefab";
     const string SprintShrinePrefab = "Assets/Prefabs/Sprint Shrine.prefab";
+    const string DoubleJumpShrinePrefab = "Assets/Prefabs/Double Jump Shrine.prefab";   // end of Ice_3: the ability for the Forest
     const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
     const string IceTexture = "Assets/Textures/Floor01.PNG";      // blue cracked ice: ice sheets, thin ice, the frozen lake
     const string PortalTexture = "Assets/Textures/Floor06.png";   // white cracks: the glowing portal panel
@@ -56,24 +57,17 @@ public static partial class IceLevelBuilder
     static readonly List<string> missing = new List<string>();
     static Material iceMat, portalMat;
     static System.Random rng;
+    static string music;   // music track for the level being built (null = the Ice world's track)
+    static AbilityType[] loadout = { AbilityType.Sprint };   // what the levels being built hand out (LevelLoadout); null = none
 
     [MenuItem("Tools/Hardcore Parkour/Build Ice Levels")]
     public static void BuildAll()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-
-        groundLayer = LayerMask.NameToLayer("Ground");
-        if (groundLayer != 8)
-        {
-            Debug.LogError("Ice builder: layer 8 must be named \"Ground\" (PlayerMovement's ground check uses it).");
-            return;
-        }
-
-        models.Clear(); modelBounds.Clear(); missing.Clear();
+        if (!Prepare()) return;
         EnsureFolder(SceneFolder);
-        iceMat = MakeMaterial(MaterialFolder + "/IceSurface.mat", new Color(0.92f, 0.97f, 1f), 0.85f, 0f, IceTexture);
-        portalMat = MakeMaterial(MaterialFolder + "/IcePortal.mat", new Color(0.45f, 0.8f, 1f), 0.5f, 2.4f, PortalTexture);
 
+        loadout = new[] { AbilityType.Sprint };   // Ice world: Sprint (found at the end of the Practice level)
         var built = new List<string>();
         rng = new System.Random(1); built.Add(BuildIce1());
         rng = new System.Random(2); built.Add(BuildIce2());
@@ -85,6 +79,22 @@ public static partial class IceLevelBuilder
 
         EditorSceneManager.OpenScene(built[0]);
         Debug.Log("Ice levels built: " + string.Join(", ", built) + " (added to the build scene list).");
+    }
+
+    // Checks the Ground layer, clears the model cache and makes the shared materials. False = can't build.
+    static bool Prepare()
+    {
+        groundLayer = LayerMask.NameToLayer("Ground");
+        if (groundLayer != 8)
+        {
+            Debug.LogError("Ice builder: layer 8 must be named \"Ground\" (PlayerMovement's ground check uses it).");
+            return false;
+        }
+
+        models.Clear(); modelBounds.Clear(); missing.Clear();
+        iceMat = MakeMaterial(MaterialFolder + "/IceSurface.mat", new Color(0.92f, 0.97f, 1f), 0.85f, 0f, null);   // flat colour, no texture
+        portalMat = MakeMaterial(MaterialFolder + "/IcePortal.mat", new Color(0.45f, 0.8f, 1f), 0.5f, 2.4f, null);   // solid glow
+        return true;
     }
 
     // ------------------------------------------------------------------ scene setup
@@ -134,11 +144,12 @@ public static partial class IceLevelBuilder
         maxX = maxZ = float.MinValue;
     }
 
-    static string EndScene(string sceneName)
+    static string EndScene(string sceneName, string folder = SceneFolder)
     {
         FrozenLake();
-        LevelPolish.Apply(LevelPolish.World.Ice, root, LakeTop);   // post-processing, snow, backdrop, props, music, footsteps
-        string path = SceneFolder + "/" + sceneName + ".unity";
+        if (loadout != null) Loadout(loadout);   // null = no LevelLoadout (Practice): you play with what you've unlocked
+        LevelPolish.Apply(LevelPolish.World.Ice, root, LakeTop, music);   // post-processing, snow, backdrop, props, music, footsteps
+        string path = folder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
         return path;
     }
@@ -201,9 +212,12 @@ public static partial class IceLevelBuilder
     }
 
     // Snowbank wall (a rail beside ice, or the sides of a gorge). Its top is the top of the wall.
+    // Walls are NOT on the Ground layer: they block you, and you can stand on one, but you can't jump off it,
+    // so wall tops can't be used as shortcuts. Still keep barriers 2 m+ above anything you can jump from.
     static void Wall(string name, float x, float z, float w, float d, float top)
     {
         var p = Piece(name, x, z, top, wallGroup);
+        p.gameObject.layer = 0;
         float h = top - LakeTop + 0.5f;
         AddBox(p.gameObject, w, h, d);
         Seamless(p, "block-snow-large", w, d, -1f, 1f, MaxTile, null);
@@ -219,13 +233,14 @@ public static partial class IceLevelBuilder
         Seamless(p, "block-snow-low-large", w, d, -0.5f, 0.5f, MaxTile, null);
     }
 
-    // Hexagon snow pillar, diam wide, rising from the lake. Used for the fast routes' stepping stones.
+    // Hexagon snow pillar rising from the lake. diam = width across its flat sides (corner to corner is 1.15 x diam).
+    // Used for the fast routes' stepping stones.
     static void Pillar(string name, float x, float z, float diam, float top, G g)
     {
         var p = Piece(name, x, z, top, GroupFor(g));
         float h = top - LakeTop + 0.5f;
-        AddBox(p.gameObject, diam, h, diam);
         Bounds b = ModelBounds("block-snow-hexagon");
+        HexCollider(p, b, diam, h);                     // shaped like the hexagon you see
         float s = b.size.x > 0 ? diam / Mathf.Min(b.size.x, b.size.z) : 1f;
         Spawn("block-snow-hexagon", p, new Vector3(0, -1f, 0), new Vector3(b.size.x * s, 1f, b.size.z * s), 0f);
 
@@ -264,6 +279,27 @@ public static partial class IceLevelBuilder
             spike.position = new Vector3(x, top - 0.6f, z);
             StraightBody(spike, "block-snow-narrow", 0.7f, 0.7f, 0f, top - 0.6f - LakeTop + 0.5f, 4f, MaxTile, null);
         }
+        Grow(x, z, w, d);
+    }
+
+    // Thin ice that blinks in and out on a timer: visible for `visible` s, gone for `hidden` s. It runs on the level
+    // clock, so it's at the same point at the same time on every run and the timing can be learned. offset shifts
+    // its cycle (a row of them with rising offsets makes a wave). Shakes for 0.45 s before it goes.
+    static void BlinkIce(string name, float x, float z, float w, float d, float top, float visible, float hidden, float offset, G g)
+    {
+        var p = Piece(name, x, z, top, GroupFor(g));
+        p.gameObject.isStatic = false;
+        AddBox(p.gameObject, w, 0.5f, d);
+        var visual = new GameObject("Visual").transform;
+        visual.SetParent(p, false);
+        IceTiles(visual, w, d, -0.5f, 0.5f, MaxTile, false);
+        var dp = p.gameObject.AddComponent<DisappearingPlatform>();
+        dp.mode = DisappearingPlatform.Mode.Timed;
+        dp.visibleTime = visible;
+        dp.hiddenTime = hidden;
+        dp.timeOffset = offset;
+        dp.warnTime = 0.45f;
+        dp.warnColor = new Color(0.55f, 0.75f, 1f);
         Grow(x, z, w, d);
     }
 
@@ -327,7 +363,7 @@ public static partial class IceLevelBuilder
                 var wall = new GameObject(name + (side < 0 ? " Wall L" : " Wall R")).transform;
                 wall.SetParent(p, false);
                 wall.localPosition = new Vector3(side * (width / 2f + 0.5f), 1.2f, 0);
-                wall.gameObject.layer = groundLayer;
+                wall.gameObject.layer = 0;   // blocks you, but you can't jump off it (not Ground)
                 wall.gameObject.isStatic = true;
                 AddBox(wall.gameObject, 1f, 1.8f, slopeLength);
                 Seamless(wall, "block-snow-large", 1f, slopeLength + 0.6f, -1.8f, 1.8f, MaxTile, null);
@@ -394,6 +430,26 @@ public static partial class IceLevelBuilder
         var box = go.AddComponent<BoxCollider>();
         box.center = new Vector3(0, -h / 2f, 0);
         box.size = new Vector3(w, h, d);
+    }
+
+    // Collider shaped like the hexagon model you see (a plain square box would stick out past its flat sides and
+    // miss its corners): three boxes, each joining two opposite flat sides, turned 60 degrees apart.
+    // flatToFlat = width across the flat sides; h = how far down it goes from the top.
+    static void HexCollider(Transform p, Bounds model, float flatToFlat, float h)
+    {
+        float side = flatToFlat / Mathf.Sqrt(3f);
+        bool cornersAlongX = model.size.x >= model.size.z;   // the corners point along the model's longer side
+        for (int i = 0; i < 3; i++)
+        {
+            var part = new GameObject("Hex Collider");
+            part.transform.SetParent(p, false);
+            part.transform.localRotation = Quaternion.Euler(0, 60f * i, 0);
+            part.layer = groundLayer;
+            part.isStatic = true;
+            var box = part.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, -h / 2f, 0);
+            box.size = cornersAlongX ? new Vector3(side, h, flatToFlat) : new Vector3(flatToFlat, h, side);
+        }
     }
 
     // ------------------------------------------------------------------ seamless tiling
@@ -471,7 +527,7 @@ public static partial class IceLevelBuilder
         var col = new GameObject(model + " trunk collider");
         col.transform.SetParent(decorGroup, false);
         col.transform.position = new Vector3(x, baseY + trunkH / 2f, z);
-        col.layer = groundLayer;
+        col.layer = 0;   // blocks you, but you can't jump off a tree (not Ground)
         col.isStatic = true;
         var cap = col.AddComponent<CapsuleCollider>();
         cap.radius = trunkR;
@@ -490,7 +546,7 @@ public static partial class IceLevelBuilder
     {
         var sign = new GameObject("Sign - " + text.Replace("\n", " "));
         sign.transform.SetParent(gameplayGroup, false);
-        sign.transform.SetPositionAndRotation(new Vector3(x, top, z), Quaternion.Euler(0, yaw, 0));
+        sign.transform.SetPositionAndRotation(new Vector3(x, top, z), Quaternion.Euler(0, yaw + 180f, 0));   // +180: the board model's readable side faces its local +z
         Spawn("sign", sign.transform, Vector3.zero, new Vector3(2.2f, 2.6f, 0.4f), 0f);
 
         var label = new GameObject("Text");
@@ -546,13 +602,14 @@ public static partial class IceLevelBuilder
 
     // ------------------------------------------------------------------ gameplay objects
 
-    static void PlayerStart(float x, float z, float top)
+    // yaw = the way the player faces at the start (0 = +z, 90 = +x)
+    static void PlayerStart(float x, float z, float top, float yaw = 0f)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab);
         if (prefab == null) { Debug.LogError("Ice builder: player prefab not found at " + PlayerPrefab); return; }
         var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         player.transform.SetParent(gameplayGroup, true);
-        player.transform.SetPositionAndRotation(new Vector3(x, top + 1.1f, z), Quaternion.identity);
+        player.transform.SetPositionAndRotation(new Vector3(x, top + 1.1f, z), Quaternion.Euler(0, yaw, 0));
     }
 
     static void Shrine(string prefabPath, float x, float z, float top, float yaw)
@@ -568,7 +625,9 @@ public static partial class IceLevelBuilder
 
     // The team's Checkpoint prefab (flag turns green when you reach it). Its trigger is stretched to
     // cover the whole w x d platform, so every route that arrives there sets the checkpoint.
-    static void CheckpointAt(float x, float z, float top, float w, float d)
+    // yaw = the way you face when you respawn here (point it at the next jump). The respawn spot is next to the
+    // flag pole in the middle of the platform (the prefab's own spot is 1.5 m forward, right on a 3 m pillar's edge).
+    static void CheckpointAt(float x, float z, float top, float w, float d, float yaw = 0f)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheckpointPrefab);
         if (prefab == null) { Debug.LogError("Ice builder: checkpoint prefab not found at " + CheckpointPrefab); return; }
@@ -582,6 +641,57 @@ public static partial class IceLevelBuilder
             box.center = new Vector3(0, 1.5f, 0);
             box.size = new Vector3(w - 1f, 3f, d - 1f);
         }
+        PlaceRespawn(cp, yaw);
+    }
+
+    static void PlaceRespawn(GameObject checkpoint, float yaw)
+    {
+        var c = checkpoint.GetComponent<Checkpoint>();
+        if (c == null || c.respawnPoint == null) return;
+        Quaternion r = Quaternion.Euler(0, yaw, 0);
+        c.respawnPoint.localPosition = r * new Vector3(-0.8f, 1.5f, 0f);   // just beside the pole, not on an edge
+        c.respawnPoint.localRotation = r;
+    }
+
+    // Invisible box that respawns you at your last checkpoint, like the death plane. Its top is at top.
+    // Put one just under a pit or crevasse so falling in counts as a miss straight away.
+    static void KillZone(string name, float x, float z, float w, float d, float top, float h = 4f)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(gameplayGroup, false);
+        go.transform.position = new Vector3(x, top - h / 2f, z);
+        var box = go.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.size = new Vector3(w, h, d);
+        go.AddComponent<DeathPlane>();
+    }
+
+    // Bed of Kenney spike traps on a surface at height `top`, covering w x d (no G: it's a hazard, not a route piece).
+    // Touching it respawns you at the last checkpoint, exactly like falling (the team's DeathPlane script).
+    // Use it to turn part of a platform into a no-landing zone, narrow a landing, or guard a hard/secret line.
+    static void Spikes(string name, float x, float z, float w, float d, float top)
+    {
+        var bed = new GameObject(name).transform;
+        bed.SetParent(decorGroup, false);
+        bed.position = new Vector3(x, top, z);
+        int nx = Mathf.Max(1, Mathf.RoundToInt(w)), nz = Mathf.Max(1, Mathf.RoundToInt(d));
+        float sx = w / nx, sz = d / nz;
+        for (int i = 0; i < nx; i++)
+            for (int j = 0; j < nz; j++)
+            {
+                var s = Spawn("trap-spikes", bed, new Vector3(-w / 2f + sx * (i + 0.5f), 0f, -d / 2f + sz * (j + 0.5f)),
+                              new Vector3(sx, 0.5f, sz), 0f);
+                if (s != null) SetLayer(s, 0);   // not Ground: you can't stand on spikes and jump
+            }
+        KillZone(name + " (kill)", x, z, Mathf.Max(w - 0.2f, 0.3f), Mathf.Max(d - 0.2f, 0.3f), top + 0.45f, 0.6f);
+    }
+
+    // The abilities this level hands out (the player gets exactly these, whatever was unlocked elsewhere)
+    static void Loadout(AbilityType[] abilities)
+    {
+        var go = new GameObject("Level Loadout");
+        go.transform.SetParent(gameplayGroup, false);
+        go.AddComponent<LevelLoadout>().abilities = abilities;
     }
 
     // Empty marker where a Double Jump Shrine could go. Nothing is placed yet: the team still needs to
@@ -607,6 +717,7 @@ public static partial class IceLevelBuilder
             {
                 post.transform.localPosition += new Vector3(side * 1.45f, 0, 0);
                 FitBox(post, "block-snow-narrow");
+                SetLayer(post, 0);   // not Ground: can't be used as a jump-off point
             }
         }
         var lintel = Spawn("block-snow-long", gate.transform, Vector3.zero, new Vector3(3.9f, 0.6f, 0.9f), 0f);
@@ -614,6 +725,7 @@ public static partial class IceLevelBuilder
         {
             lintel.transform.localPosition += new Vector3(0, 3.6f, 0);
             FitBox(lintel, "block-snow-long");
+            SetLayer(lintel, 0);
         }
 
         var portal = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -775,11 +887,9 @@ public static partial class IceLevelBuilder
             tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
             if (tex == null) Debug.LogWarning("Ice builder: texture not found at " + texturePath);
         }
-        if (tex != null)
-        {
-            m.SetTexture("_BaseMap", tex);
-            m.SetTexture("_MainTex", tex);
-        }
+        // Always set (null clears a texture left on the material by an older build)
+        m.SetTexture("_BaseMap", tex);
+        m.SetTexture("_MainTex", tex);
 
         m.SetColor("_BaseColor", color);
         m.SetColor("_Color", color);
@@ -789,7 +899,7 @@ public static partial class IceLevelBuilder
         {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", color * glow);
-            if (tex != null) m.SetTexture("_EmissionMap", tex);
+            m.SetTexture("_EmissionMap", tex);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         }
         if (isNew) AssetDatabase.CreateAsset(m, path);

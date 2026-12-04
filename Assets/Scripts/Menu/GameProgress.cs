@@ -11,14 +11,17 @@ using UnityEngine.SceneManagement;
 public static class GameProgress
 {
     /// <summary>Every playable level, in play order. New Game starts at the first one.</summary>
-    public static readonly string[] Levels = { "Forest_1", "Forest_2", "Forest_3", "Cliffs_1", "Cliffs_2", "Cliffs_3" };
+    public static readonly string[] Levels = { "Practice", "Ice_1", "Ice_2", "Ice_3", "Forest_1", "Forest_2", "Forest_3",
+                                               "Cliffs_1", "Cliffs_2", "Cliffs_3" };
 
     public const string MainMenuScene = "MainMenu";
 
+    // PlayerPrefs key holding the scene name of the last level entered
     const string LastLevelKey = "LastLevel";
 
     public static string FirstLevel => Levels[0];
     public static string LastLevel => PlayerPrefs.GetString(LastLevelKey, "");
+    // A saved name that is no longer in Levels (renamed or removed scene) does not count as a save
     public static bool HasSave => IsLevel(LastLevel);
 
     public static bool IsLevel(string sceneName)
@@ -39,12 +42,15 @@ public static class GameProgress
         AbilityProgress.Clear();
     }
 
+    /// <summary>Forget only the saved level; unlocked abilities are kept.</summary>
     public static void ClearSave()
     {
         PlayerPrefs.DeleteKey(LastLevelKey);
         PlayerPrefs.Save();
     }
 
+    // Unity calls this once before the first scene loads. Removing the handler first avoids a double
+    // subscription when Domain Reload is turned off in the Enter Play Mode settings.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void ListenForLevels()
     {
@@ -52,6 +58,7 @@ public static class GameProgress
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
+    // Any scene listed in Levels becomes the Continue point as soon as it loads; other scenes are ignored
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (!IsLevel(scene.name)) return;

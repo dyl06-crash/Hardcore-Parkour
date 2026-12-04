@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Builds the pause menu + stopwatch in code whenever a level loads, plus UI helper methods.
+// Not on any GameObject: it hooks SceneManager at startup and builds for any scene with a PlayerMovement.
 public static class GameUI
 {
     // Menu colors (r, g, b, alpha)
@@ -24,7 +25,7 @@ public static class GameUI
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    // Builds UI for the scene you pressed Play in (sceneLoaded doesn't fire for it in our project)
+    // Safety net for the scene you pressed Play in, in case sceneLoaded didn't build it (TryBuild never builds twice)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void BuildForStartingScene()
     {
@@ -71,10 +72,24 @@ public static class GameUI
         if (BestTimes.IsLevel(sceneName))
             canvasGO.AddComponent<LevelStopwatch>().Init(canvasGO.transform, sceneName);
 
+        // "Press E to unlock ..." prompt for shrines. Generated levels have no HUD prefab, so add one unless the scene
+        // already has its own. Made before the pause menu so the pause overlay draws over it.
+        var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+        if (interactor != null && Object.FindAnyObjectByType<InteractionUI>() == null)
+        {
+            var prompt = CreateText("Interact Prompt", canvasGO.transform, "", 36f,
+                                    new Vector2(0f, -160f), new Vector2(900f, 60f), TextAlignmentOptions.Center);
+            prompt.gameObject.SetActive(false);
+            var ui = canvasGO.AddComponent<InteractionUI>();
+            ui.interactor = interactor;
+            ui.promptText = prompt;
+        }
+
         canvasGO.AddComponent<PauseMenu>().Init(canvasGO.transform);
     }
 
     // ---------- Helpers ----------
+    // Positions and sizes are in pixels of the 1920x1080 reference canvas.
 
     // Empty UI object, positioned from the center of its parent
     public static RectTransform CreateRect(string name, Transform parent, Vector2 position, Vector2 size)

@@ -43,7 +43,8 @@ public static class LevelPolish
 
     /// <summary>Call at the end of building a level, before saving the scene.
     /// levelRoot = the level's root object, groundY = height of the floor far below the level.</summary>
-    public static void Apply(World world, Transform levelRoot, float groundY)
+    /// music = a track in the NotJam Loopable folder to use instead of the world's usual one (null = the world's).
+    public static void Apply(World world, Transform levelRoot, float groundY, string music = null)
     {
         EnsureFolder(Folder);
         rng = new System.Random(levelRoot.name.GetHashCode());
@@ -56,7 +57,8 @@ public static class LevelPolish
         Backdrop(world, polish, level, groundY);
         Scatter(world, levelRoot, polish);
         Weather(world);
-        Audio(world, polish);
+        Audio(world, polish, music);
+        EventSounds(world);
     }
 
     // ------------------------------------------------------------------ post-processing
@@ -280,6 +282,17 @@ public static class LevelPolish
         group.SetParent(parent, false);
         group.gameObject.isStatic = true;
 
+        // Ice sheets are separate thin objects laid on their platforms, so IsPlatform can't see them.
+        // Keep props off them (a rock would poke through the ice and sit in the sliding lane).
+        var iceAreas = new List<Bounds>();
+        foreach (var ice in levelRoot.GetComponentsInChildren<IceSurface>())
+            foreach (var r in ice.GetComponentsInChildren<Renderer>())
+            {
+                Bounds b = r.bounds;
+                b.Expand(new Vector3(1.2f, 3f, 1.2f));
+                iceAreas.Add(b);
+            }
+
         foreach (var box in levelRoot.GetComponentsInChildren<BoxCollider>())
         {
             if (!IsPlatform(box)) continue;
@@ -301,7 +314,9 @@ public static class LevelPolish
                 }
                 var k = kinds[rng.Next(kinds.Length)];
                 float s = Mathf.Lerp(k.min, k.max, (float)rng.NextDouble());
-                Prop(k.model, group, top + box.transform.rotation * local, s, rng.Next(4) * 90f + (float)rng.NextDouble() * 20f);
+                Vector3 at = top + box.transform.rotation * local;
+                if (iceAreas.Exists(b => b.Contains(at))) continue;
+                Prop(k.model, group, at, s, rng.Next(4) * 90f + (float)rng.NextDouble() * 20f);
             }
         }
     }
@@ -466,11 +481,44 @@ public static class LevelPolish
         return m;
     }
 
+    // ------------------------------------------------------------------ event sounds
+    // Kenney packs in Assets/Audio (swap the file names to change them). Played through SoundFx at the SFX volume.
+    const string JingleFolder = "Assets/Audio/Kenney Music Jingles/";
+    const string CheckpointSound = SoundFolder + "impactBell_heavy_000.ogg";
+    const string ShrineSound = JingleFolder + "Steel jingles/jingles_STEEL00.ogg";
+    const string PortalSound = JingleFolder + "Pizzicato jingles/jingles_PIZZI00.ogg";
+
+    /// Gives the level's checkpoints, crumbling / thin-ice platforms, shrines and portal their sound effects.
+    static void EventSounds(World world)
+    {
+        string crack = SoundFolder + (world == World.Ice ? "impactGlass_light_002.ogg"
+                                    : world == World.Forest ? "impactWood_light_002.ogg" : "impactMining_002.ogg");
+        SetClips<Checkpoint>("reachedSound", CheckpointSound);
+        SetClips<DisappearingPlatform>("crackSound", crack);
+        SetClips<AbilityShrine>("unlockSound", ShrineSound);
+        SetClips<Portal>("enterSound", PortalSound);
+    }
+
+    static void SetClips<T>(string field, string path) where T : Component
+    {
+        var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        if (clip == null) { Debug.LogWarning("Level polish: sound not found at " + path); return; }
+        foreach (var c in Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            // Through SerializedObject so it is saved as an override on prefab instances (checkpoints, shrines)
+            var so = new SerializedObject(c);
+            var p = so.FindProperty(field);
+            if (p == null) continue;
+            p.objectReferenceValue = clip;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
     // ------------------------------------------------------------------ music and footsteps
 
-    static void Audio(World world, Transform parent)
+    static void Audio(World world, Transform parent, string music)
     {
-        string track = world == World.Ice ? IceMusic : world == World.Forest ? ForestMusic : CliffsMusic;
+        string track = music ?? (world == World.Ice ? IceMusic : world == World.Forest ? ForestMusic : CliffsMusic);
         var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(MusicFolder + track);
         if (clip != null)
         {

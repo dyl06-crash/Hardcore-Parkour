@@ -6,12 +6,15 @@ using UnityEngine.UI;
 /// <summary>
 /// Hovering with the mouse selects the button, so mouse and keyboard/gamepad share one highlight.
 /// The selected button grows a little, its label slides right, its accent stripe fades in, and it ticks.
+/// Added to the main menu buttons by MainMenuBuilder and to the Settings screen buttons by SettingsMenu.
 /// </summary>
 [RequireComponent(typeof(Button))]
 public class MenuButtonFx : MonoBehaviour, IPointerEnterHandler, ISelectHandler, IDeselectHandler
 {
+    // Both optional: the label slides right and the accent stripe fades in while selected
     public RectTransform label;
     public Graphic accent;
+    // Selected size multiplier, label slide in canvas units, and easing rate (higher = snappier)
     public float hoverScale = 1.04f;
     public float labelSlide = 14f;
     public float speed = 14f;
@@ -43,6 +46,20 @@ public class MenuButtonFx : MonoBehaviour, IPointerEnterHandler, ISelectHandler,
         quietUntil = Time.unscaledTime + 0.3f;
     }
 
+    // Hidden while selected (its panel closed): snap back to the resting look so it isn't stuck enlarged next time
+    void OnDisable()
+    {
+        selected = false;
+        transform.localScale = Vector3.one;
+        if (label != null) label.anchoredPosition = labelHome;
+        if (accent != null)
+        {
+            Color c = accent.color;
+            c.a = 0f;
+            accent.color = c;
+        }
+    }
+
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (button.IsInteractable() && EventSystem.current != null)
@@ -64,6 +81,7 @@ public class MenuButtonFx : MonoBehaviour, IPointerEnterHandler, ISelectHandler,
     void Update()
     {
         bool on = selected && button.IsInteractable();
+        // Frame-rate independent easing. Unscaled time keeps it moving in the pause menu, where timeScale is 0.
         float k = 1f - Mathf.Exp(-speed * Time.unscaledDeltaTime);
 
         transform.localScale = Vector3.Lerp(transform.localScale, Vector3.one * (on ? hoverScale : 1f), k);

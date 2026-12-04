@@ -1,8 +1,9 @@
-//Forest world platforms that vanish. Does not touch player movement.
+//Platforms that vanish (Forest, Ice thin/blinking ice, Cliffs). Does not touch player movement.
 using UnityEngine;
 
 /// <summary>
-/// Put on a platform that has a BoxCollider (on the Ground layer) and its visuals as children.
+/// Put on a platform that has a BoxCollider (on the Ground layer) and its visuals as children; the first child is
+/// the part that shakes. The level builders add and configure it.
 ///
 /// OnTouch: once the player stands on it, it shakes for warnTime, disappears for goneTime, then comes back.
 /// Timed:   it blinks on its own: visible for visibleTime, gone for hiddenTime. timeOffset lets a row of
@@ -22,22 +23,29 @@ public class DisappearingPlatform : MonoBehaviour
     public float goneTime = 2.5f;
 
     [Header("Timed")]
+    // Seconds shown / seconds gone each cycle. The shake before it vanishes reuses warnTime from above.
     public float visibleTime = 2f;
     public float hiddenTime = 1.5f;
     [Tooltip("Shifts this platform's cycle so a row of them can blink in a wave")]
     public float timeOffset = 0f;
 
     [Header("Look")]
+    // Max sideways jitter (m) at full shake, and the tint it fades to while warning
     public float shakeAmount = 0.06f;
     public Color warnColor = new Color(1f, 0.45f, 0.35f);
+
+    // OnTouch mode only: played when it starts to crack under you (set by LevelPolish; empty = silent)
+    public AudioClip crackSound;
 
     BoxCollider box;
     Renderer[] renderers;
     Transform visual;
     Vector3 visualHome;
     MaterialPropertyBlock block;
+    // Reused by PlayerOnTop so the per-frame check makes no garbage
     readonly Collider[] hits = new Collider[8];
 
+    // OnTouch mode only: where it is in solid -> warning -> gone, and seconds left in that step
     float timer;
     State state = State.Solid;
     enum State { Solid, Warning, Gone }
@@ -66,6 +74,7 @@ public class DisappearingPlatform : MonoBehaviour
                 {
                     state = State.Warning;
                     timer = warnTime;
+                    SoundFx.Play(crackSound, 0.7f);
                 }
                 break;
 
@@ -96,7 +105,11 @@ public class DisappearingPlatform : MonoBehaviour
         float period = visibleTime + hiddenTime;
         if (period <= 0f) return;
 
-        float t = Mathf.Repeat(Time.time + timeOffset, period);
+        // Run on the level's own clock (the stopwatch), not Time.time (time since the game started), so the
+        // platforms are in the same place at the same split on every run: the timing can be learned.
+        // The stopwatch starts on the first input and stops while paused; the platforms hold still meanwhile.
+        float clock = LevelStopwatch.Current != null ? LevelStopwatch.Current.Elapsed : Time.timeSinceLevelLoad;
+        float t = Mathf.Repeat(clock + timeOffset, period);
         bool visible = t < visibleTime;
 
         if (visible != box.enabled) SetSolid(visible);
@@ -109,6 +122,8 @@ public class DisappearingPlatform : MonoBehaviour
         }
     }
 
+    // Is the player standing on top? Checks a 0.4 m tall box resting on the top face, inset 5 cm from the edges
+    // so brushing a side doesn't count.
     bool PlayerOnTop()
     {
         Bounds b = box.bounds;
@@ -130,6 +145,7 @@ public class DisappearingPlatform : MonoBehaviour
         ClearShake();
     }
 
+    // amount01: 0 = still and untinted, 1 = full jitter and full warnColor
     void Shake(float amount01)
     {
         if (visual != null)
@@ -138,12 +154,14 @@ public class DisappearingPlatform : MonoBehaviour
             visual.localPosition = visualHome + jitter;
         }
 
+        // Set both names: URP Lit uses _BaseColor, older/built-in shaders use _Color
         Color c = Color.Lerp(Color.white, warnColor, amount01);
         block.SetColor("_BaseColor", c);
         block.SetColor("_Color", c);
         foreach (var r in renderers) r.SetPropertyBlock(block);
     }
 
+    // Puts the visual back; a null property block removes the tint so the materials show their own colors
     void ClearShake()
     {
         if (visual != null) visual.localPosition = visualHome;

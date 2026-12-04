@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Put on the player. Remembers the last checkpoint and moves the player back to it.
 /// The spot the player starts the scene at counts as the first checkpoint.
+/// Checkpoint triggers call SetCheckpoint; DeathPlane calls Respawn.
 /// </summary>
 [RequireComponent (typeof(PlayerMovement))]
 public class PlayerRespawn : MonoBehaviour
@@ -38,5 +39,9 @@ public class PlayerRespawn : MonoBehaviour
     public void Respawn()
     {
         player.TeleportTo(respawnPosition,respawnRotation);
+
+        //Face the way the checkpoint points (the camera owns the player's yaw, so tell it too)
+        PlayerCamera cam = GetComponentInChildren<PlayerCamera>();
+        if (cam != null) cam.SnapTo(respawnRotation.eulerAngles.y);
     }
 }

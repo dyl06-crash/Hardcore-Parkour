@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,8 +11,8 @@ using UnityEngine.SceneManagement;
 /// Builds the three Forest world levels (Forest_1, Forest_2, Forest_3) out of the Kenney platformer models.
 /// Menu: Tools > Hardcore Parkour > Build Forest Levels
 ///
-/// The layouts live in ForestLevelLayouts.cs. Every jump in them was checked against PlayerMovement
-/// (jumpForce 8, gravity -20, moveSpeed 7) + DoubleJumpAbility, so the main route works at walking speed.
+/// The layouts live in ForestLevelLayouts.cs. The Forest is played with Sprint + Double Jump (its LevelLoadout):
+/// Sprint comes from the end of the Practice level, Double Jump from the end of Ice_3.
 /// Running the menu again rebuilds the scenes from scratch (any hand edits to those scenes are replaced).
 /// </summary>
 public static partial class ForestLevelBuilder
@@ -36,6 +37,7 @@ public static partial class ForestLevelBuilder
     static readonly Dictionary<string, Bounds> modelBounds = new Dictionary<string, Bounds>();
     static readonly List<string> missing = new List<string>();
     static Material portalMat;
+    static readonly AbilityType[] loadout = { AbilityType.Sprint, AbilityType.DoubleJump };   // Forest world
 
     [MenuItem("Tools/Hardcore Parkour/Build Forest Levels")]
     public static void BuildAll()
@@ -112,6 +114,7 @@ public static partial class ForestLevelBuilder
 
     static string EndScene(string sceneName)
     {
+        Loadout(loadout);
         LevelPolish.Apply(LevelPolish.World.Forest, root, FloorY);   // post-processing, fireflies, backdrop, props, music, footsteps
         string path = SceneFolder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
@@ -162,14 +165,14 @@ public static partial class ForestLevelBuilder
     }
 
     /// Solid block of earth (cliffs, walls, pillars). Its body goes h metres down from the top.
-    static void Column(string name, float x, float z, float w, float d, float top, float h, G g)
+    static Transform Column(string name, float x, float z, float w, float d, float top, float h, G g)
     {
         var p = Piece(name, x, z, top, g);
         AddBox(p.gameObject, w, h, d);
         TileTop(p, "block-grass-large", w, d, 1f, 2.1f);
 
         float body = h - 1f;
-        if (body <= 0.05f) return;
+        if (body <= 0.05f) return p;
         int nx = Mathf.Max(1, Mathf.CeilToInt(w / 4.2f));
         int nz = Mathf.Max(1, Mathf.CeilToInt(d / 4.2f));
         int ny = Mathf.Max(1, Mathf.CeilToInt(body / 4f));
@@ -183,6 +186,15 @@ public static partial class ForestLevelBuilder
                     float by = -1f - th * (iy + 1);
                     Spawn("block-grass-large-tall", p, new Vector3(cx, by, cz), new Vector3(tw, th, td), 0f);
                 }
+        return p;
+    }
+
+    /// Solid earth wall you can't jump off (it's not on the Ground layer): trunk walls, guard walls, anything that
+    /// keeps routes apart. You can stand on top of it but not jump from there, so wall tops are never shortcuts.
+    /// Still keep barriers 3.6 m+ above anything you can jump from (double jump reaches 3.2 m).
+    static void Barrier(string name, float x, float z, float w, float d, float top, float h, G g)
+    {
+        Column(name, x, z, w, d, top, h, g).gameObject.layer = 0;
     }
 
     /// Thin earth ledge (0.5 m thick), used for climbing steps.
@@ -201,12 +213,12 @@ public static partial class ForestLevelBuilder
         TileTop(p, "platform", w, d, 0.3f, 1.7f);
     }
 
-    /// Hexagon stump column, diam wide, going h metres down.
+    /// Hexagon stump column going h metres down. diam = width across its flat sides (corner to corner is 1.15 x diam).
     static void Hex(string name, float x, float z, float diam, float top, float h, G g)
     {
         var p = Piece(name, x, z, top, g);
-        AddBox(p.gameObject, diam, h, diam);
         Bounds b = ModelBounds("block-grass-hexagon");
+        HexCollider(p, b, diam, h);                     // shaped like the hexagon you see
         float s = b.size.x > 0 ? diam / Mathf.Min(b.size.x, b.size.z) : 1f;
         Spawn("block-grass-hexagon", p, new Vector3(0, -1f, 0), new Vector3(b.size.x * s, 1f, b.size.z * s), 0f);
 
@@ -258,6 +270,25 @@ public static partial class ForestLevelBuilder
         return go.transform;
     }
 
+    /// Collider shaped like the hexagon model you see (a plain square box would stick out past its flat sides and
+    /// miss its corners): three boxes, each joining two opposite flat sides, turned 60 degrees apart.
+    static void HexCollider(Transform p, Bounds model, float flatToFlat, float h)
+    {
+        float side = flatToFlat / Mathf.Sqrt(3f);
+        bool cornersAlongX = model.size.x >= model.size.z;   // the corners point along the model's longer side
+        for (int i = 0; i < 3; i++)
+        {
+            var part = new GameObject("Hex Collider");
+            part.transform.SetParent(p, false);
+            part.transform.localRotation = Quaternion.Euler(0, 60f * i, 0);
+            part.layer = groundLayer;
+            part.isStatic = true;
+            var box = part.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, -h / 2f, 0);
+            box.size = cornersAlongX ? new Vector3(side, h, flatToFlat) : new Vector3(flatToFlat, h, side);
+        }
+    }
+
     /// One BoxCollider for the whole piece, hanging down from the pivot (the walking surface).
     static void AddBox(GameObject go, float w, float h, float d)
     {
@@ -303,7 +334,7 @@ public static partial class ForestLevelBuilder
         var col = new GameObject(model + " trunk collider");
         col.transform.SetParent(decorGroup, false);
         col.transform.position = new Vector3(x, baseY + trunkH / 2f, z);
-        col.layer = groundLayer;
+        col.layer = 0;   // blocks you, but you can't jump off a tree (not Ground)
         col.isStatic = true;
         var cap = col.AddComponent<CapsuleCollider>();
         cap.radius = trunkR;
@@ -346,7 +377,8 @@ public static partial class ForestLevelBuilder
 
     // The team's Checkpoint prefab (flag turns green when you reach it). Its trigger is stretched to cover
     // the w x d platform, so you set the checkpoint wherever you land on it. Same as the Ice levels.
-    static void CheckpointAt(float x, float z, float top, float w, float d)
+    // yaw = the way you face when you respawn here (point it at the next jump).
+    static void CheckpointAt(float x, float z, float top, float w, float d, float yaw = 0f)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheckpointPrefab);
         if (prefab == null) { Debug.LogError("Forest builder: checkpoint prefab not found at " + CheckpointPrefab); return; }
@@ -360,9 +392,61 @@ public static partial class ForestLevelBuilder
             box.center = new Vector3(0, 1.5f, 0);
             box.size = new Vector3(Mathf.Max(w - 1f, 1f), 3f, Mathf.Max(d - 1f, 1f));
         }
+        PlaceRespawn(cp, yaw);
     }
 
-    static void PlayerStart(float x, float z, float top)
+    static void PlaceRespawn(GameObject checkpoint, float yaw)
+    {
+        var c = checkpoint.GetComponent<Checkpoint>();
+        if (c == null || c.respawnPoint == null) return;
+        Quaternion r = Quaternion.Euler(0, yaw, 0);
+        c.respawnPoint.localPosition = r * new Vector3(-0.8f, 1.5f, 0f);   // just beside the pole, not on an edge
+        c.respawnPoint.localRotation = r;
+    }
+
+    /// Invisible box that respawns you at your last checkpoint, like the death plane. Its top is at top.
+    /// Put one just under a pit's floor level so falling into the pit counts as a miss straight away.
+    static void KillZone(string name, float x, float z, float w, float d, float top, float h = 4f)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(gameplayGroup, false);
+        go.transform.position = new Vector3(x, top - h / 2f, z);
+        var box = go.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.size = new Vector3(w, h, d);
+        go.AddComponent<DeathPlane>();
+    }
+
+    // Bed of Kenney spike traps on a surface at height `top`, covering w x d (no G: it's a hazard, not a route piece).
+    // Touching it respawns you at the last checkpoint, exactly like falling (the team's DeathPlane script).
+    // Use it to turn part of a platform into a no-landing zone, narrow a landing, or guard a hard/secret line.
+    static void Spikes(string name, float x, float z, float w, float d, float top)
+    {
+        var bed = new GameObject(name).transform;
+        bed.SetParent(decorGroup, false);
+        bed.position = new Vector3(x, top, z);
+        int nx = Mathf.Max(1, Mathf.RoundToInt(w)), nz = Mathf.Max(1, Mathf.RoundToInt(d));
+        float sx = w / nx, sz = d / nz;
+        for (int i = 0; i < nx; i++)
+            for (int j = 0; j < nz; j++)
+            {
+                var s = Spawn("trap-spikes", bed, new Vector3(-w / 2f + sx * (i + 0.5f), 0f, -d / 2f + sz * (j + 0.5f)),
+                              new Vector3(sx, 0.5f, sz), 0f);
+                if (s != null) SetLayer(s, 0);   // not Ground: you can't stand on spikes and jump
+            }
+        KillZone(name + " (kill)", x, z, Mathf.Max(w - 0.2f, 0.3f), Mathf.Max(d - 0.2f, 0.3f), top + 0.45f, 0.6f);
+    }
+
+    /// The abilities this level hands out (the player gets exactly these, whatever was unlocked elsewhere)
+    static void Loadout(AbilityType[] abilities)
+    {
+        var go = new GameObject("Level Loadout");
+        go.transform.SetParent(gameplayGroup, false);
+        go.AddComponent<LevelLoadout>().abilities = abilities;
+    }
+
+    /// yaw = the way the player faces at the start (0 = +z, 90 = +x)
+    static void PlayerStart(float x, float z, float top, float yaw = 0f)
     {
         var spawn = new GameObject("SpawnPoint");
         spawn.transform.SetParent(gameplayGroup, false);
@@ -372,7 +456,30 @@ public static partial class ForestLevelBuilder
         if (prefab == null) { Debug.LogError("Forest builder: player prefab not found at " + PlayerPrefab); return; }
         var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         player.transform.SetParent(gameplayGroup, true);
-        player.transform.SetPositionAndRotation(new Vector3(x, top + 1.1f, z), Quaternion.identity);
+        player.transform.SetPositionAndRotation(new Vector3(x, top + 1.1f, z), Quaternion.Euler(0, yaw, 0));
+    }
+
+    /// Signpost with big text, readable by a player looking toward +z (yaw turns it).
+    static void Sign(string text, float x, float z, float top, float yaw, Color color)
+    {
+        var sign = new GameObject("Sign - " + text.Replace("\n", " "));
+        sign.transform.SetParent(gameplayGroup, false);
+        sign.transform.SetPositionAndRotation(new Vector3(x, top, z), Quaternion.Euler(0, yaw + 180f, 0));   // +180: the board model's readable side faces its local +z
+        Spawn("sign", sign.transform, Vector3.zero, new Vector3(2.2f, 2.6f, 0.4f), 0f);
+
+        var label = new GameObject("Text");
+        label.transform.SetParent(sign.transform, false);
+        label.transform.localPosition = new Vector3(0, 1.9f, -0.35f);   // on the front of the board
+        var tmp = label.AddComponent<TextMeshPro>();
+        if (TMP_Settings.defaultFontAsset != null) tmp.font = TMP_Settings.defaultFontAsset;
+        tmp.text = text;
+        tmp.color = color;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 1f;
+        tmp.fontSizeMax = 10f;
+        tmp.rectTransform.sizeDelta = new Vector2(2f, 1.1f);
     }
 
     static void Shrine(string prefabPath, float x, float z, float top, float yaw)
@@ -401,6 +508,7 @@ public static partial class ForestLevelBuilder
             {
                 post.transform.localPosition += new Vector3(side * 1.45f, 0, 0);
                 FitBox(post, "block-grass-narrow");
+                SetLayer(post, 0);   // not Ground: can't be used as a jump-off point
             }
         }
         var lintel = Spawn("block-grass-long", gate.transform, Vector3.zero, new Vector3(3.9f, 0.6f, 0.9f), 0f);
@@ -408,6 +516,7 @@ public static partial class ForestLevelBuilder
         {
             lintel.transform.localPosition += new Vector3(0, 3.6f, 0);
             FitBox(lintel, "block-grass-long");
+            SetLayer(lintel, 0);
         }
 
         // the portal itself: same setup as the one in LV-ParkourTest (trigger cube + Portal)
@@ -548,14 +657,10 @@ public static partial class ForestLevelBuilder
             m = new Material(sh);
         }
         Color c = new Color(0.35f, 1f, 0.7f);
-        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PortalTexture);
-        if (tex == null) Debug.LogWarning("Forest builder: portal texture not found at " + PortalTexture);
-        else
-        {
-            m.SetTexture("_BaseMap", tex);
-            m.SetTexture("_MainTex", tex);
-            m.SetTexture("_EmissionMap", tex);
-        }
+        // Solid glow: no texture (clears the one an older build put on the material)
+        m.SetTexture("_BaseMap", null);
+        m.SetTexture("_MainTex", null);
+        m.SetTexture("_EmissionMap", null);
         m.SetColor("_BaseColor", c);
         m.SetColor("_Color", c);
         m.EnableKeyword("_EMISSION");

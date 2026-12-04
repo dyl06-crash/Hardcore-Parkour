@@ -54,6 +54,8 @@ public static partial class CliffLevelBuilder
     static readonly List<string> missing = new List<string>();
     static Material rockTopMat, rockSideMat, portalMat;
     static System.Random rng;
+    static readonly AbilityType[] loadout = { AbilityType.Sprint, AbilityType.DoubleJump, AbilityType.Dash };   // Cliffs world
+    static string music;   // music track for the level being built (null = the Cliffs world's track); EndScene resets it
 
     [MenuItem("Tools/Hardcore Parkour/Build Cliff Levels")]
     public static void BuildAll()
@@ -69,11 +71,9 @@ public static partial class CliffLevelBuilder
 
         models.Clear(); modelBounds.Clear(); missing.Clear();
         EnsureFolder(SceneFolder);
-        Texture2D rock = MakeRockTexture();
-        rockTopMat = MakeMaterial(MaterialFolder + "/CliffRockTop.mat", new Color(1f, 0.97f, 0.93f), 0.12f, 0f, rock);
-        rockSideMat = MakeMaterial(MaterialFolder + "/CliffRock.mat", new Color(0.88f, 0.8f, 0.72f), 0.08f, 0f, rock);
-        portalMat = MakeMaterial(MaterialFolder + "/CliffPortal.mat", new Color(1f, 0.55f, 0.25f), 0.5f, 2.4f,
-                                 AssetDatabase.LoadAssetAtPath<Texture2D>(PortalTexture));
+        rockTopMat = MakeMaterial(MaterialFolder + "/CliffRockTop.mat", new Color(1f, 0.97f, 0.93f), 0.12f, 0f, null);   // flat sandstone
+        rockSideMat = MakeMaterial(MaterialFolder + "/CliffRock.mat", new Color(0.88f, 0.8f, 0.72f), 0.08f, 0f, null);
+        portalMat = MakeMaterial(MaterialFolder + "/CliffPortal.mat", new Color(1f, 0.55f, 0.25f), 0.5f, 2.4f, null);   // solid glow
 
         var built = new List<string>();
         rng = new System.Random(1); built.Add(BuildCliffs1());
@@ -134,7 +134,9 @@ public static partial class CliffLevelBuilder
 
     static string EndScene(string sceneName)
     {
-        LevelPolish.Apply(LevelPolish.World.Cliffs, root, FloorY);   // post-processing, dust, backdrop, props, music, footsteps
+        Loadout(loadout);
+        LevelPolish.Apply(LevelPolish.World.Cliffs, root, FloorY, music);   // post-processing, dust, backdrop, props, music, footsteps
+        music = null;
         string path = SceneFolder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
         return path;
@@ -163,13 +165,21 @@ public static partial class CliffLevelBuilder
     // x / z are the centre of the piece, w is its width (along x), d is its depth (along z).
 
     /// Solid block of sandstone: cliffs, canyon walls, pillars, tunnel walls and roofs. Its body goes h metres down.
-    static void Rock(string name, float x, float z, float w, float d, float top, float h, G g)
+    static Transform Rock(string name, float x, float z, float w, float d, float top, float h, G g)
     {
         var p = Piece(name, x, z, top, g);
         AddBox(p.gameObject, w, h, d);
         float cap = Mathf.Min(1f, h);
         RockTiles(p, w, d, -cap, cap, TopTile, rockTopMat);
         RockShell(p, w, d, -cap, h - cap, BodyTile, rockSideMat);
+        return p;
+    }
+
+    /// Solid sandstone you can't jump off (it's not on the Ground layer): the cliff face itself, barriers, tunnel
+    /// walls and roofs. It blocks you and you can stand on it, but you can't jump from it, so it's never a shortcut.
+    static void Wall(string name, float x, float z, float w, float d, float top, float h, G g)
+    {
+        Rock(name, x, z, w, d, top, h, g).gameObject.layer = 0;
     }
 
     /// Thin rock shelf (0.5 m thick) sticking out of a cliff face.
@@ -345,7 +355,7 @@ public static partial class CliffLevelBuilder
         var col = new GameObject(model + " trunk collider");
         col.transform.SetParent(decorGroup, false);
         col.transform.position = new Vector3(x, baseY + trunkH / 2f, z);
-        col.layer = groundLayer;
+        col.layer = 0;   // blocks you, but you can't jump off a tree (not Ground)
         col.isStatic = true;
         var cap = col.AddComponent<CapsuleCollider>();
         cap.radius = trunkR;
@@ -376,7 +386,7 @@ public static partial class CliffLevelBuilder
     {
         var sign = new GameObject("Sign - " + text.Replace("\n", " "));
         sign.transform.SetParent(gameplayGroup, false);
-        sign.transform.SetPositionAndRotation(new Vector3(x, top, z), Quaternion.Euler(0, yaw, 0));
+        sign.transform.SetPositionAndRotation(new Vector3(x, top, z), Quaternion.Euler(0, yaw + 180f, 0));   // +180: the board model's readable side faces its local +z
         Spawn("sign", sign.transform, Vector3.zero, new Vector3(2.2f, 2.6f, 0.4f), 0f);
 
         var label = new GameObject("Text");
@@ -430,7 +440,8 @@ public static partial class CliffLevelBuilder
 
     // The team's Checkpoint prefab (flag turns green when you reach it). Its trigger is stretched to cover
     // the w x d platform, so you set the checkpoint wherever you land on it. Same as the Ice and Forest levels.
-    static void CheckpointAt(float x, float z, float top, float w, float d)
+    // yaw = the way you face when you respawn here (point it at the next jump).
+    static void CheckpointAt(float x, float z, float top, float w, float d, float yaw = 0f)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheckpointPrefab);
         if (prefab == null) { Debug.LogError("Cliff builder: checkpoint prefab not found at " + CheckpointPrefab); return; }
@@ -444,9 +455,61 @@ public static partial class CliffLevelBuilder
             box.center = new Vector3(0, 1.5f, 0);
             box.size = new Vector3(Mathf.Max(w - 1f, 1f), 3f, Mathf.Max(d - 1f, 1f));
         }
+        PlaceRespawn(cp, yaw);
     }
 
-    static void PlayerStart(float x, float z, float top)
+    static void PlaceRespawn(GameObject checkpoint, float yaw)
+    {
+        var c = checkpoint.GetComponent<Checkpoint>();
+        if (c == null || c.respawnPoint == null) return;
+        Quaternion r = Quaternion.Euler(0, yaw, 0);
+        c.respawnPoint.localPosition = r * new Vector3(-0.8f, 1.5f, 0f);   // just beside the pole, not on an edge
+        c.respawnPoint.localRotation = r;
+    }
+
+    /// Invisible box that respawns you at your last checkpoint, like the death plane. Its top is at top.
+    /// Put one just under a pit's floor level so falling into the pit counts as a miss straight away.
+    static void KillZone(string name, float x, float z, float w, float d, float top, float h = 4f)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(gameplayGroup, false);
+        go.transform.position = new Vector3(x, top - h / 2f, z);
+        var box = go.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.size = new Vector3(w, h, d);
+        go.AddComponent<DeathPlane>();
+    }
+
+    // Bed of Kenney spike traps on a surface at height `top`, covering w x d (no G: it's a hazard, not a route piece).
+    // Touching it respawns you at the last checkpoint, exactly like falling (the team's DeathPlane script).
+    // Use it to turn part of a platform into a no-landing zone, narrow a landing, or guard a hard/secret line.
+    static void Spikes(string name, float x, float z, float w, float d, float top)
+    {
+        var bed = new GameObject(name).transform;
+        bed.SetParent(decorGroup, false);
+        bed.position = new Vector3(x, top, z);
+        int nx = Mathf.Max(1, Mathf.RoundToInt(w)), nz = Mathf.Max(1, Mathf.RoundToInt(d));
+        float sx = w / nx, sz = d / nz;
+        for (int i = 0; i < nx; i++)
+            for (int j = 0; j < nz; j++)
+            {
+                var s = Spawn("trap-spikes", bed, new Vector3(-w / 2f + sx * (i + 0.5f), 0f, -d / 2f + sz * (j + 0.5f)),
+                              new Vector3(sx, 0.5f, sz), 0f);
+                if (s != null) SetLayer(s, 0);   // not Ground: you can't stand on spikes and jump
+            }
+        KillZone(name + " (kill)", x, z, Mathf.Max(w - 0.2f, 0.3f), Mathf.Max(d - 0.2f, 0.3f), top + 0.45f, 0.6f);
+    }
+
+    /// The abilities this level hands out (the player gets exactly these, whatever was unlocked elsewhere)
+    static void Loadout(AbilityType[] abilities)
+    {
+        var go = new GameObject("Level Loadout");
+        go.transform.SetParent(gameplayGroup, false);
+        go.AddComponent<LevelLoadout>().abilities = abilities;
+    }
+
+    /// yaw = the way the player faces at the start (0 = +z, 90 = +x)
+    static void PlayerStart(float x, float z, float top, float yaw = 0f)
     {
         var spawn = new GameObject("SpawnPoint");
         spawn.transform.SetParent(gameplayGroup, false);
@@ -456,7 +519,7 @@ public static partial class CliffLevelBuilder
         if (prefab == null) { Debug.LogError("Cliff builder: player prefab not found at " + PlayerPrefab); return; }
         var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         player.transform.SetParent(gameplayGroup, true);
-        player.transform.SetPositionAndRotation(new Vector3(x, top + 1.1f, z), Quaternion.identity);
+        player.transform.SetPositionAndRotation(new Vector3(x, top + 1.1f, z), Quaternion.Euler(0, yaw, 0));
     }
 
     static void Shrine(string prefabPath, float x, float z, float top, float yaw)
@@ -679,11 +742,9 @@ public static partial class CliffLevelBuilder
             if (sh == null) sh = Shader.Find("Standard");
             m = new Material(sh);
         }
-        if (tex != null)
-        {
-            m.SetTexture("_BaseMap", tex);
-            m.SetTexture("_MainTex", tex);
-        }
+        // Always set (null clears a texture left on the material by an older build)
+        m.SetTexture("_BaseMap", tex);
+        m.SetTexture("_MainTex", tex);
         m.SetColor("_BaseColor", color);
         m.SetColor("_Color", color);
         m.SetFloat("_Smoothness", smoothness);
@@ -692,7 +753,7 @@ public static partial class CliffLevelBuilder
         {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", color * glow);
-            if (tex != null) m.SetTexture("_EmissionMap", tex);
+            m.SetTexture("_EmissionMap", tex);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         }
         if (isNew) AssetDatabase.CreateAsset(m, path);

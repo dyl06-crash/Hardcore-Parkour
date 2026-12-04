@@ -4,10 +4,15 @@ using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using System;
 
+/// <summary>
+/// First-person movement on the Player object (CharacterController): walking, sprinting, jumping and gravity.
+/// Abilities (Sprint, DoubleJump, Dash) hook in through IAbility; Start hands out the level's abilities.
+/// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
 {
-    //Setting the class variables
+    //Speeds in m/s. groundAcceleration (m/s^2) = how fast velocity catches up to the target speed,
+    //airMultiplier = the fraction of that you get in the air (air control)
     [Header("Movement")]
     public float moveSpeed = 7f;
     public float sprintSpeed = 12f;
@@ -16,6 +21,8 @@ public class PlayerMovement : MonoBehaviour
     public float airMultiplier = 0.4f;
 
 
+    //jumpForce is the upward speed (m/s) set on take-off, not a physics force. jumpCooldown in seconds,
+    //gravity in m/s^2. groundedStickForce = small downward speed (m/s) used while standing on ground
     [Header("Jumping")]
     public float jumpForce = 8f;
     public float jumpCooldown = 0.25f;
@@ -23,13 +30,14 @@ public class PlayerMovement : MonoBehaviour
     public float groundedStickForce = -2f;
     bool readyToJump = true;
 
+    //Ground = the layers you can jump off. groundCheckExtra = how far (m) below the capsule the ground ray reaches
     [Header("Ground Check")]
     public LayerMask Ground;
     public float groundCheckExtra = 0.2f;
     bool grounded;
     bool wasGrounded;
 
-    //Input System
+    //Input System (actions are built in code in Awake, not read from an Input Actions asset)
     InputAction moveAction;
     InputAction jumpAction;
     InputAction sprintAction;
@@ -38,7 +46,7 @@ public class PlayerMovement : MonoBehaviour
     Vector3 moveDirection;
     Vector3 horizontalVelocity;
     float verticalVelocity;
-    float currentSpeed; //the speed we are aiming for; locked in at takoff while airbone
+    float currentSpeed; //the speed we are aiming for; locked in at take-off while airborne
 
     CharacterController controller;
 
@@ -47,6 +55,7 @@ public class PlayerMovement : MonoBehaviour
 
     // ---- Read/Write access for abilities ----
     public bool SprintHeld { get; private set; }
+    //Ground speed is above walk speed; keeps its take-off value while airborne (Footsteps uses it)
     public bool IsSprinting { get; private set; }
     public bool IsGrounded => grounded;
     public Vector3 MoveDirection => moveDirection;
@@ -64,6 +73,7 @@ public class PlayerMovement : MonoBehaviour
     }
 
     // ---- Ability management (called by shrines) ----
+    //Only one ability of each type; returns false if it was already unlocked
     public bool Unlock(IAbility ability)
     {
         if (ability == null || Has(ability.GetType())) return false;
@@ -92,14 +102,21 @@ public class PlayerMovement : MonoBehaviour
 
     void Start()
     {
-        foreach(AbilityType type in AbilityProgress.Unlocked)
+        //A level's LevelLoadout decides its abilities, so it always plays the way it was designed.
+        //Scenes without one (test scenes) use whatever has been unlocked so far.
+        //This is in Start, not Awake, because LevelLoadout.Current is only set in LevelLoadout's Awake.
+        IEnumerable<AbilityType> types = LevelLoadout.Current != null
+            ? (IEnumerable<AbilityType>)LevelLoadout.Current.abilities
+            : AbilityProgress.Unlocked;
+
+        foreach(AbilityType type in types)
         {
             Unlock(AbilityFactory.Create(type));
         }
     }
 
 
-    // Awake is called when the script instance is being loaded
+    //Key bindings: WASD or arrow keys to move, Space to jump, Left Shift to sprint
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -144,7 +161,6 @@ public class PlayerMovement : MonoBehaviour
         foreach (var a in abilities) a.OnLock(this);
     }
 
-    // Update is called once per frame
     void Update()
     {
         GroundCheck();
@@ -152,6 +168,8 @@ public class PlayerMovement : MonoBehaviour
         MovePlayer();
     }
 
+    //Ray from the capsule's centre to just below its feet. Only the Ground layers count (unlike
+    //CharacterController.isGrounded, which is true on any surface), so you can only jump off real ground.
     private void GroundCheck()
     {
         Bounds b = controller.bounds;
@@ -171,7 +189,7 @@ public class PlayerMovement : MonoBehaviour
     {
         moveInput = moveAction.ReadValue<Vector2>();
 
-        //Whether Shift is held while moving. Whether that actually does anyting
+        //Whether Shift is held while moving. Whether that actually does anything
         // depends on SprintAbility being unlocked
         SprintHeld = sprintAction.IsPressed() && moveInput.sqrMagnitude > 0.01f;
 
@@ -197,11 +215,12 @@ public class PlayerMovement : MonoBehaviour
 
     private void MovePlayer()
     {
+        //Input relative to the way the player faces, capped at length 1 so diagonals aren't faster
         moveDirection = transform.forward * moveInput.y + transform.right * moveInput.x;
         moveDirection.y = 0;
         moveDirection = Vector3.ClampMagnitude(moveDirection, 1f);
 
-        //Does an ability want to take over this frame?
+        //Does an ability want to take over this frame (dash)? It moves the player directly and gravity is skipped
         for (int i = 0; i < abilities.Count; i++) 
         {
             if (abilities[i].TryOverrideVelocity(this, out Vector3 overrideVelocity))
@@ -213,7 +232,8 @@ public class PlayerMovement : MonoBehaviour
             }
         }
 
-        //
+        //Target speed is only picked on the ground (abilities like Sprint can raise it);
+        //in the air the take-off speed is kept, so you can't start sprinting mid-jump
         if (grounded)
         {
             float speed = moveSpeed;
@@ -225,10 +245,13 @@ public class PlayerMovement : MonoBehaviour
         }
 
 
+        //Ease toward the target velocity; the lower acceleration in the air gives limited air control
         Vector3 targetVelocity = moveDirection * currentSpeed;
         float accel = grounded ? groundAcceleration : groundAcceleration * airMultiplier;
         horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, accel * Time.deltaTime);
 
+        //On the ground, hold a small downward speed instead of piling up gravity, so the controller
+        //stays pressed onto slopes and steps and walking off a ledge doesn't start with a big fall speed
         if (grounded && verticalVelocity < 0f)
         {
             verticalVelocity = groundedStickForce;
@@ -241,14 +264,24 @@ public class PlayerMovement : MonoBehaviour
         Vector3 velocity = horizontalVelocity + Vector3.up * verticalVelocity;
         controller.Move(velocity * Time.deltaTime);
 
+        //Bumped your head on a ceiling: stop rising straight away instead of hanging under it until gravity wins
         if ((controller.collisionFlags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
         {
             verticalVelocity = 0f;
         }
+
+        //Standing on something that isn't Ground (a wall top, a railing): you can't jump from it, but don't
+        //keep building up falling speed while standing there either, or stepping off it would be a sudden plunge
+        if (!grounded && (controller.collisionFlags & CollisionFlags.Below) != 0 && verticalVelocity < groundedStickForce)
+        {
+            verticalVelocity = groundedStickForce;
+        }
     }
 
+    /// <summary>Moves the player instantly and stops all movement (PlayerRespawn uses it).</summary>
     public void TeleportTo(Vector3 position, Quaternion rotation)
     {
+        //An enabled CharacterController overrides changes to the transform, so switch it off for the move
         controller.enabled = false;
         transform.SetPositionAndRotation(position, rotation);
         controller.enabled = true;
@@ -262,6 +295,7 @@ public class PlayerMovement : MonoBehaviour
         verticalVelocity = jumpForce;
     }
 
+    //Called through Invoke, jumpCooldown seconds after a ground jump
     private void ResetJump()
     {
         readyToJump = true;
