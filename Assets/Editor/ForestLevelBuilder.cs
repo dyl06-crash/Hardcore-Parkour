@@ -22,14 +22,16 @@ public static partial class ForestLevelBuilder
     const string DoubleJumpShrinePrefab = "Assets/Prefabs/Double Jump Shrine.prefab";
     const string DashShrinePrefab = "Assets/Prefabs/Dash Srine.prefab";
     const string PortalMaterialPath = "Assets/Textures/Materials/ForestPortal.mat";
+    const string PortalTexture = "Assets/Textures/Floor02.PNG";   // green cracks: the glowing portal panel
+    const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
 
     const float FloorY = -26f;      // decorative forest floor far below the route
     const float DeathY = -14f;      // falling below this sends you back to the start
 
-    enum G { Main, DeadEnd, Shortcut }
+    enum G { Shared, Easy, Hard, Secret }   // which route a piece belongs to (each gets its own folder in the Hierarchy)
 
     static int groundLayer;
-    static Transform root, mainGroup, deadGroup, shortGroup, decorGroup, floorGroup, gameplayGroup;
+    static Transform root, sharedGroup, easyGroup, hardGroup, secretGroup, decorGroup, floorGroup, gameplayGroup;
     static readonly Dictionary<string, GameObject> models = new Dictionary<string, GameObject>();
     static readonly Dictionary<string, Bounds> modelBounds = new Dictionary<string, Bounds>();
     static readonly List<string> missing = new List<string>();
@@ -99,9 +101,10 @@ public static partial class ForestLevelBuilder
         RenderSettings.fogEndDistance = 190f;
 
         root = new GameObject(title).transform;
-        mainGroup = Group("Main Route");
-        deadGroup = Group("Dead Ends");
-        shortGroup = Group("Shortcuts");
+        sharedGroup = Group("Spawn, Goal and Shared");
+        easyGroup = Group("Easy Route");
+        hardGroup = Group("Hard Route");
+        secretGroup = Group("Secret Route");
         decorGroup = Group("Decoration");
         floorGroup = Group("Forest Floor");
         gameplayGroup = Group("Gameplay");
@@ -109,6 +112,7 @@ public static partial class ForestLevelBuilder
 
     static string EndScene(string sceneName)
     {
+        LevelPolish.Apply(LevelPolish.World.Forest, root, FloorY);   // post-processing, fireflies, backdrop, props, music, footsteps
         string path = SceneFolder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
         return path;
@@ -123,7 +127,13 @@ public static partial class ForestLevelBuilder
 
     static Transform GroupFor(G g)
     {
-        return g == G.DeadEnd ? deadGroup : g == G.Shortcut ? shortGroup : mainGroup;
+        switch (g)
+        {
+            case G.Easy: return easyGroup;
+            case G.Hard: return hardGroup;
+            case G.Secret: return secretGroup;
+            default: return sharedGroup;
+        }
     }
 
     // ------------------------------------------------------------------ walkable pieces
@@ -334,6 +344,24 @@ public static partial class ForestLevelBuilder
 
     // ------------------------------------------------------------------ gameplay objects
 
+    // The team's Checkpoint prefab (flag turns green when you reach it). Its trigger is stretched to cover
+    // the w x d platform, so you set the checkpoint wherever you land on it. Same as the Ice levels.
+    static void CheckpointAt(float x, float z, float top, float w, float d)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheckpointPrefab);
+        if (prefab == null) { Debug.LogError("Forest builder: checkpoint prefab not found at " + CheckpointPrefab); return; }
+        var cp = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        cp.transform.SetParent(gameplayGroup, true);
+        cp.transform.SetPositionAndRotation(new Vector3(x, top, z), Quaternion.identity);   // respawn faces +z
+
+        foreach (var box in cp.GetComponents<BoxCollider>())
+        {
+            if (!box.isTrigger) continue;
+            box.center = new Vector3(0, 1.5f, 0);
+            box.size = new Vector3(Mathf.Max(w - 1f, 1f), 3f, Mathf.Max(d - 1f, 1f));
+        }
+    }
+
     static void PlayerStart(float x, float z, float top)
     {
         var spawn = new GameObject("SpawnPoint");
@@ -507,21 +535,34 @@ public static partial class ForestLevelBuilder
 
     // ------------------------------------------------------------------ assets / settings
 
+    // The portal's glowing panel: Floor02 (green cracks, from Assets/Textures) with a green glow.
+    // Applied on every build, so an existing ForestPortal.mat picks up the texture too.
     static Material MakePortalMaterial()
     {
-        var existing = AssetDatabase.LoadAssetAtPath<Material>(PortalMaterialPath);
-        if (existing != null) return existing;
-
-        Shader sh = Shader.Find("Universal Render Pipeline/Lit");
-        if (sh == null) sh = Shader.Find("Standard");
-        var m = new Material(sh);
+        var m = AssetDatabase.LoadAssetAtPath<Material>(PortalMaterialPath);
+        bool isNew = m == null;
+        if (isNew)
+        {
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit");
+            if (sh == null) sh = Shader.Find("Standard");
+            m = new Material(sh);
+        }
         Color c = new Color(0.35f, 1f, 0.7f);
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PortalTexture);
+        if (tex == null) Debug.LogWarning("Forest builder: portal texture not found at " + PortalTexture);
+        else
+        {
+            m.SetTexture("_BaseMap", tex);
+            m.SetTexture("_MainTex", tex);
+            m.SetTexture("_EmissionMap", tex);
+        }
         m.SetColor("_BaseColor", c);
         m.SetColor("_Color", c);
         m.EnableKeyword("_EMISSION");
         m.SetColor("_EmissionColor", c * 2.2f);
         m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-        AssetDatabase.CreateAsset(m, PortalMaterialPath);
+        if (isNew) AssetDatabase.CreateAsset(m, PortalMaterialPath);
+        else EditorUtility.SetDirty(m);
         return m;
     }
 

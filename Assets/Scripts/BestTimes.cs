@@ -25,6 +25,9 @@ public static class BestTimes
         new LevelInfo("Forest_1", "Forest 1"),
         new LevelInfo("Forest_2", "Forest 2"),
         new LevelInfo("Forest_3", "Forest 3"),
+        new LevelInfo("Cliffs_1", "Cliffs 1"),
+        new LevelInfo("Cliffs_2", "Cliffs 2"),
+        new LevelInfo("Cliffs_3", "Cliffs 3"),
     };
 
     const string KeyPrefix = "BestTime_";   // save key = "BestTime_" + scene name
