@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 public static class GameProgress
 {
     /// <summary>Every playable level, in play order. New Game starts at the first one.</summary>
-    public static readonly string[] Levels = { "Forest_1", "Forest_2", "Forest_3" };
+    public static readonly string[] Levels = { "Forest_1", "Forest_2", "Forest_3", "Cliffs_1", "Cliffs_2", "Cliffs_3" };
 
     public const string MainMenuScene = "MainMenu";
 
