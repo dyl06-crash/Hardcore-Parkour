@@ -2,8 +2,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Makes an object float up and down and (optionally) spin. Used on the floating islands, coins and stars
-/// in the main menu. Don't mark the object Static, or it can't move.
+/// Makes an object float up and down and (optionally) spin. Used on the floating islands in the main menu.
+/// Don't mark the object Static, or it can't move.
 /// </summary>
 public class MenuFloat : MonoBehaviour
 {

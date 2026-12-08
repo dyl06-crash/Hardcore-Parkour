@@ -26,10 +26,6 @@ public class MainMenu : MonoBehaviour
     public Button confirmYesButton;
     public Button confirmNoButton;
 
-    [Header("Hint line (short message under the buttons)")]
-    public CanvasGroup hint;
-    public TextMeshProUGUI hintText;
-
     [Header("Fade to black")]
     public CanvasGroup fader;
     // Seconds per fade (in when the menu opens, out before loading a level or quitting)
@@ -44,7 +40,6 @@ public class MainMenu : MonoBehaviour
     // Set once a level load or quit has started, so further button presses are ignored
     bool busy;
     float musicVolume = 1f;
-    Coroutine hintRoutine;
     SettingsMenu settings;
 
     void Awake()
@@ -71,7 +66,6 @@ public class MainMenu : MonoBehaviour
             continueDetail.text = hasSave ? GameProgress.DisplayName(GameProgress.LastLevel) : "No save yet";
 
         if (confirmPanel != null) confirmPanel.SetActive(false);
-        if (hint != null) hint.alpha = 0f;
         if (music != null) musicVolume = music.volume;
 
         // Settings screen, styled like the New Game confirmation box
@@ -209,24 +203,6 @@ public class MainMenu : MonoBehaviour
         }
         fader.alpha = to;
         fader.blocksRaycasts = to > 0.5f;
-    }
-
-    void ShowHint(string message)
-    {
-        if (hint == null) return;
-        if (hintText != null) hintText.text = message;
-        if (hintRoutine != null) StopCoroutine(hintRoutine);
-        hintRoutine = StartCoroutine(HintRoutine());
-    }
-
-    // Fade in over 0.15 s, hold for 1.8 s, fade out over 0.5 s (all real time)
-    IEnumerator HintRoutine()
-    {
-        for (float t = 0f; t < 0.15f; t += Time.unscaledDeltaTime) { hint.alpha = t / 0.15f; yield return null; }
-        hint.alpha = 1f;
-        yield return new WaitForSecondsRealtime(1.8f);
-        for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime) { hint.alpha = 1f - t / 0.5f; yield return null; }
-        hint.alpha = 0f;
     }
 
     /// Cream box, ink text and leaf-green highlights, matching the rest of the main menu.

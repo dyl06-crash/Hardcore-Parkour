@@ -82,7 +82,6 @@ public class LevelStopwatch : MonoBehaviour
         if (!running) return;   // only count once
         running = false;
 
-        bool newBest = BestTimes.Submit(sceneName, Elapsed);
-        Debug.Log($"{sceneName} finished in {BestTimes.Format(Elapsed)}" + (newBest ? " - new best!" : ""));
+        BestTimes.Submit(sceneName, Elapsed);   // saves it if it's a new best
     }
 }

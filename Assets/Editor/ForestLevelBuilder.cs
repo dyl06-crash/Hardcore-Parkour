@@ -20,10 +20,8 @@ public static partial class ForestLevelBuilder
     const string ModelFolder = "Assets/Textures/Models/FBX format/";
     const string SceneFolder = "Assets/Scenes/Forest";
     const string PlayerPrefab = "Assets/Player/PlayerCharControl.prefab";
-    const string DoubleJumpShrinePrefab = "Assets/Prefabs/Double Jump Shrine.prefab";
-    const string DashShrinePrefab = "Assets/Prefabs/Dash Srine.prefab";
+    const string DashShrinePrefab = "Assets/Prefabs/Dash Shrine.prefab";
     const string PortalMaterialPath = "Assets/Textures/Materials/ForestPortal.mat";
-    const string PortalTexture = "Assets/Textures/Floor02.PNG";   // green cracks: the glowing portal panel
     const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
 
     const float FloorY = -26f;      // decorative forest floor far below the route
@@ -195,14 +193,6 @@ public static partial class ForestLevelBuilder
     static void Barrier(string name, float x, float z, float w, float d, float top, float h, G g)
     {
         Column(name, x, z, w, d, top, h, g).gameObject.layer = 0;
-    }
-
-    /// Thin earth ledge (0.5 m thick), used for climbing steps.
-    static void Ledge(string name, float x, float z, float w, float d, float top, G g)
-    {
-        var p = Piece(name, x, z, top, g);
-        AddBox(p.gameObject, w, 0.5f, d);
-        TileTop(p, "block-grass-low-large", w, d, 0.5f, 2.6f);
     }
 
     /// Wooden plank platform or bridge (0.3 m thick).
@@ -469,7 +459,8 @@ public static partial class ForestLevelBuilder
 
         var label = new GameObject("Text");
         label.transform.SetParent(sign.transform, false);
-        label.transform.localPosition = new Vector3(0, 1.9f, -0.35f);   // on the front of the board
+        label.transform.localPosition = new Vector3(0, 1.9f, 0.23f);   // just in front of the board's readable face (local z +0.2)
+        label.transform.localRotation = Quaternion.Euler(0, 180f, 0);   // TMP text is read looking along its own +z: turn it to face the player
         var tmp = label.AddComponent<TextMeshPro>();
         if (TMP_Settings.defaultFontAsset != null) tmp.font = TMP_Settings.defaultFontAsset;
         tmp.text = text;
@@ -519,7 +510,7 @@ public static partial class ForestLevelBuilder
             SetLayer(lintel, 0);
         }
 
-        // the portal itself: same setup as the one in LV-ParkourTest (trigger cube + Portal)
+        // the portal itself: a trigger cube with the Portal script
         var portal = GameObject.CreatePrimitive(PrimitiveType.Cube);
         portal.name = "Portal";
         portal.transform.SetParent(gate.transform, false);
@@ -644,7 +635,7 @@ public static partial class ForestLevelBuilder
 
     // ------------------------------------------------------------------ assets / settings
 
-    // The portal's glowing panel: Floor02 (green cracks, from Assets/Textures) with a green glow.
+    // The portal's glowing panel: a solid green glow.
     // Applied on every build, so an existing ForestPortal.mat picks up the texture too.
     static Material MakePortalMaterial()
     {

@@ -57,8 +57,9 @@ public static partial class ForestLevelBuilder
     //          60 fps (the old +3.0 climbs were impossible at 30 fps).
     //          Hidden: from the spawn eye the hedge (1.68 m tall on the 1 m lip) covers the pit and the tunnel mouth
     //          (the sight line is >= 3.4 m high at the mouth, which tops out at 1.8 m); the root flares hide the nook
-    //          from E1 and H1-H3. Fair hints: a gold star floats over the root nook (visible over the hedge from the
-    //          spawn), a green glow comes from behind the hedge, and from the hard route's H3-H5 you can see the snag
+    //          from E1 and H1-H3. Fair hints: a green glow comes from behind the hedge and lights the trunk face over
+    //          the nook (visible over the hedge from the spawn), the same green glow and a mushroom clump mark the
+    //          tunnel's exit step (seen from H3), and from the hard route's H3-H5 you can see the snag
     //          lane (and drop onto it: those crossovers are slower than both hard and secret and keep the secret's
     //          78-81% jumps). The lane sits 2.8-7.8 m below everything else, so nothing climbs out of it onto a shortcut.
     //   MEDIUM (unsigned) on the easy loop: E6 Rest -> E8 Corner skips E7 with an 11.2 m flat jump (58% of reach):
@@ -165,8 +166,10 @@ public static partial class ForestLevelBuilder
         // ================= Decoration (no colliders unless noted; nothing on a takeoff or landing line)
         // Spawn: the hedge that hides the pit, the hints behind it, a friendly NPC, trees and a low fence.
         Prop("hedge", 0f, 5.65f, 1f, 4.2f, 0f);                   // 4.2 x 1.68 x 1.26 m bush, centred on the Root Lip (walk/hop through it)
-        Prop("star", 0f, 9.5f, 3.8f, 2f, 0f);                     // floats over the root nook: visible over the hedge from the spawn
         Forest1_Glow("Root Nook Glow", 0f, 9.5f, 0.8f, new Color(0.7f, 1f, 0.55f), 6f, 1.6f);
+        Forest1_Glow("Root Nook Glow High", 0f, 10.5f, 3.4f, new Color(0.7f, 1f, 0.55f), 3.6f, 1.8f); // lights the trunk face over
+                                                                  // the nook (visible over the hedge from the spawn: the sight line
+                                                                  // clears it above y 3.4 at z 13); r 3.6 stops short of the hedge
         Prop("character-oobi", -3.4f, 4.3f, 0f, 1.2f, 155f);      // between the hard sign and the hedge, facing the player
         Tree("tree", -6.8f, -5.2f, 0f, 2.4f, 0f);
         Tree("tree-pine", 6.8f, -5.2f, 0f, 2.6f, 90f);
@@ -190,8 +193,8 @@ public static partial class ForestLevelBuilder
         Tree("tree-pine", 5f, 24f, 16f, 6.5f, 90f);
         Tree("tree", -2f, 31f, 16f, 5f, 180f);
 
-        // Inside the pit and the root tunnel: warm lights, mushrooms along the walls and gold coins as breadcrumbs
-        // (all off the x 0 run line).
+        // Inside the pit and the root tunnel: warm lights, with mushrooms, grass and stones along the foot of the walls
+        // leading you through (all off the x 0 run line).
         Prop("grass", -1.5f, 7f, -1.2f, 1.4f, 0f);
         Prop("mushrooms", 1.5f, 7.2f, -1.2f, 1.3f, 45f);
         Forest1_Glow("Tunnel Glow 1", 0f, 17f, 1.3f, warmGlow, 8f, 2f);
@@ -201,11 +204,14 @@ public static partial class ForestLevelBuilder
         Prop("mushrooms", 1.55f, 19.5f, -1.2f, 1.3f, 90f);
         Prop("mushrooms", -1.55f, 24f, -1.2f, 1.3f, 180f);
         Prop("mushrooms", 1.55f, 28.5f, -1.2f, 1.3f, 270f);
-        Prop("coin-gold", 1.2f, 16.5f, 0f, 1.3f, 0f);
-        Prop("coin-gold", -1.2f, 21f, 0f, 1.3f, 0f);
-        Prop("coin-gold", 1.2f, 25.5f, 0f, 1.3f, 0f);
-        Prop("coin-gold", -1.2f, 30f, 0f, 1.3f, 0f);
-        Prop("star", 0f, 36.5f, 2.2f, 1.6f, 0f);                  // over the tunnel's exit step, 1.4 m above your head (seen from H3)
+        Prop("grass", 1.55f, 16.5f, -1.2f, 1.3f, 0f);
+        Prop("stones", -1.55f, 21f, -1.2f, 1.2f, 0f);
+        Prop("grass", 1.55f, 25.5f, -1.2f, 1.3f, 90f);
+        Prop("stones", -1.55f, 30f, -1.2f, 1.2f, 180f);
+        // the tunnel's exit step: a mushroom clump in the nook's green glow (seen from H3), on the west side just out of
+        // the tunnel mouth, 2 m back from the J1 lip and off the x 0 run line
+        Prop("mushrooms", -1.5f, 35.8f, -1.2f, 1.5f, 30f);
+        Forest1_Glow("Exit Step Glow", -1.2f, 36.2f, -0.2f, new Color(0.7f, 1f, 0.55f), 3.5f, 1.8f);
 
         // Easy loop: rope handrails on the outer side of each bridge (both sides on E5), small trees on spare corners.
         Forest1_RopeRail("E2 Bridge Rail", 27f, -1.85f, 16f, 2.2f, false);
@@ -224,12 +230,11 @@ public static partial class ForestLevelBuilder
         Tree("tree-pine-small", 35f, 57f, 20f, 3f, 90f);
         Tree("tree-pine-small", 43f, 63f, 20f, 2.6f, 0f);
 
-        // Goal: trees on the back corners, a treasure chest with a jewel and a second NPC behind the portal, a flag,
+        // Goal: trees on the back corners, a treasure chest and a second NPC behind the portal, a flag,
         // and hand-placed plants on the back half only (z >= 104.5, never on the south lip or E15's landing).
         Tree("tree", -5.6f, 107.2f, 4.4f, 2.6f, 0f);
         Tree("tree-pine", 5.6f, 107.2f, 4.4f, 2.8f, 90f);
         Prop("chest", -2.6f, 104.8f, 4.4f, 1.3f, 180f);
-        Prop("jewel", -2.6f, 106.3f, 4.4f, 1.2f, 0f);
         Prop("character-oodi", 2.6f, 105f, 4.4f, 1.2f, 200f);
         Prop("flag", -3.3f, 101.6f, 4.4f, 1.6f, 0f);
         Prop("flowers", -6.2f, 104.6f, 4.4f, 1.2f, 0f);
@@ -358,8 +363,9 @@ public static partial class ForestLevelBuilder
     //   landings echo (only while you are inside the log; they also wet the music a little in there, which suits it), and
     //   a quiet Kenney pizzicato jingle plays by the secret chest (audible within 6 m, so only from the crown passage).
     // Light: the glows have no shadows, so each one's range stops short of every outside face that points at it. Only two
-    //   spill on purpose: the root-passage ember onto the bank in front of the hedge (a breadcrumb) and the crown-passage
-    //   ember onto the grove straight out of the passage mouth.
+    //   spill on purpose: the root-passage ember onto the bank in front of the hedge (a hint) and the crown-passage
+    //   ember onto the grove straight out of the passage mouth. The small mushroom glow at the foot of the middle hedge
+    //   (also a hint) sits outside on the bank and only lights the bush and the bank round it.
     // ======================================================================================
     static readonly Color Forest2_SafeColor = new Color(0.45f, 0.8f, 1f);    // blue = easy
     static readonly Color Forest2_FastColor = new Color(1f, 0.45f, 0.35f);   // red = hard
@@ -511,14 +517,16 @@ public static partial class ForestLevelBuilder
                                                             // hard 1.13 m. The grove is open, so easy and hard can line up freely.
 
         // ================= Decoration
-        // the hedgerow along the root ball; the middle bush hides the slot (walk through it). Breadcrumbs: a star over it,
-        // a coin at its foot, ember light leaking out from the passage behind it.
+        // the hedgerow along the root ball; the middle bush hides the slot (walk through it). Hints: a clump of the
+        // hollow's glowing mushrooms at its foot (the same teal glow as inside), ember light leaking out from the
+        // passage behind it.
         Prop("hedge", -43f, 0f, 0f, 6f, 90f);
         Prop("hedge", -43f, 5.5f, 0f, 5f, 90f);
         Prop("hedge", -43f, -5.5f, 0f, 5f, 90f);
-        Prop("star", -43f, 0f, 2.9f, 1.5f, 0f);
-        Prop("coin-bronze", -44.3f, 1.4f, 0f, 1.2f, 25f);
-        Prop("coin-gold", -36f, 2f, 0f, 1.2f, 0f);                      // inside the passage, by the wall
+        Prop("mushrooms", -44.3f, 1.4f, 0f, 1.3f, 25f);
+        Forest2_Glow("Glow - Hedge Mushrooms", -44.3f, 0.6f, 1.4f, Forest2_MushroomGlow, 2.5f, 1.8f);   // r 2.5: lights the middle
+                                                                                           // bush and the bank at its foot only
+        Prop("mushrooms", -36f, -1.9f, 0f, 1.3f, 160f);                 // inside the passage, by the south wall
         Forest2_Glow("Glow - Root Passage", -38f, 1.8f, 0f, Forest2_EmberGlow, 7f, 1.6f);
 
         // spawn bank (all behind or beside the spawn, off both takeoff corners)
@@ -564,8 +572,6 @@ public static partial class ForestLevelBuilder
                                                                                            // outer west face (6.36 m)
         // the secret's reward, in the crown passage, with a quiet music-box jingle you only hear in there
         Prop("chest", 40f, -1.9f, 2.4f, 1.6f, 0f);
-        Prop("coin-gold", 41.3f, -2f, 2.4f, 1.3f, 15f);
-        Prop("jewel", 38.8f, -2f, 2.4f, 1.4f, 0f);
         Forest2_Glow("Glow - Crown Passage", 41f, 4.6f, 0f, Forest2_EmberGlow, 6f, 2.2f);     // r 6: spills only onto the grove
                                                                                            // straight out of the passage mouth
         Forest2_Chime("Chime - Secret Chest", "Assets/Audio/Kenney Music Jingles/Pizzicato jingles/jingles_PIZZI07.ogg",
@@ -749,8 +755,9 @@ public static partial class ForestLevelBuilder
     //                       hides the strip from the whole glade and every plank from the spawn point. The planks are
     //                       visible from further on (S1 from the glade's south-east corner and H1, S2/S3 from the glade's
     //                       south half and E1), but only as planks in the distance: nothing shows the way onto them.
-    //                       A star at the trunk's corner and three coins along the strip are the hint; a chest and a
-    //                       jewel wait where it lands.
+    //                       The hint: a warm glow on the strip leaks round the trunk's north-west corner onto the
+    //                       glade, with a mushroom clump at the corner and a row of plants along the strip's north
+    //                       edge; a chest waits where it lands.
     //   MEDIUM (unsigned)   from the Bough Bridge's north edge up onto the X1 Knot (+2.4) and up again onto H3 (+2.4),
     //                       then hard's last two (gentler, 72-74%) jumps. Max share 75% (the height on the two climbs):
     //                       it skips hard's three 76-80% leaps. 141.5 m = 11.9 s, ~12.5 s with the usual blink wait
@@ -781,7 +788,7 @@ public static partial class ForestLevelBuilder
     // readable) and the fog matches its blue-grey horizon. Giant tree crowns stand on the Elder and Heart trunks, earth
     // trunks hold up the easy islands and the Crown, rope rails line the bridges, young pines grow on the easy steps, an
     // NPC with a little camp greets you at the spawn and another waits by the portal, a warm glow marks the Dash
-    // shrine, and a forest of floor trees fills the void below.
+    // shrine (another leaks round the Elder Trunk from the secret strip), and a forest of floor trees fills the void below.
     //
     // Target times (perfect runs, shortest legal line / real): secret 8.18 / ~8.4 s < hard 9.90 / ~10.2 s <
     // medium 11.9 / ~12.5 s < easy 13.2-14.1 / ~14.5 s.
@@ -869,10 +876,14 @@ public static partial class ForestLevelBuilder
         Prop("flowers-tall", -50.3f, 6.7f, 0f, 1.3f, 0f);
         Prop("mushrooms", -40.95f, 4.4f, 0f, 1.6f, 30f);                       // at the foot of the Elder Trunk
         Prop("rocks", -38.4f, -7.4f, 0f, 1.5f, 20f);
-        Prop("star", -42.6f, 9.3f, 0.6f, 1.6f, 20f);                           // secret hint at the trunk's north-west corner...
-        Prop("coin-gold", -40.2f, 9.55f, 0.8f, 1.3f, 90f);                     // ...and a coin trail along the strip behind it
-        Prop("coin-gold", -38.2f, 9.55f, 0.8f, 1.3f, 90f);
-        Prop("coin-gold", -36.2f, 9.55f, 0.8f, 1.3f, 90f);
+        Prop("mushrooms", -42.6f, 9.3f, 0f, 1.4f, 20f);                        // secret hint at the trunk's north-west corner...
+        Prop("flowers", -40.2f, 9.55f, 0f, 1.3f, 90f);                         // ...plants along the strip's north edge behind it
+        Prop("grass", -38.4f, 9.55f, 0f, 1.3f, 0f);                            // (1.55 m off the z 8 run line)...
+        Prop("flowers", -36.8f, 9.55f, 0f, 1.2f, 180f);                        // ...the last 1.8 m short of the take-off edge (x -35)
+        Forest3_Glow("Secret Strip Glow", -39f, 1f, 8.4f, new Color(1f, 0.75f, 0.45f), 5f, 1.6f);   // ...and a warm glow on the strip:
+                                                                               // it lights the strip and the trunk's north face and spills
+                                                                               // round the north-west corner onto the glade (not the trunk's
+                                                                               // west face, which faces away; 10 m+ from the spawn)
         Prop("tree", -37.5f, 3.25f, 31.5f, 13f, 30f);                          // the Elder Tree's crown, 32 m up
         Prop("tree", 10f, -8f, 29.5f, 14f, 75f);                               // the Heart Tree's crown, 30 m up
 
@@ -894,8 +905,6 @@ public static partial class ForestLevelBuilder
         Prop("hedge", 54.4f, 9.55f, 2.4f, 2.4f, 0f);
         Prop("character-oopi", 51.9f, 9.2f, 2.4f, 1.2f, 240f);                 // waiting by the portal
         Prop("chest", 44.4f, 9.6f, 2.4f, 1.5f, 200f);                          // the secret's reward, beside where it lands
-        Prop("coin-silver", 45.4f, 9.6f, 2.4f, 1.3f, 15f);
-        Prop("coin-gold", 43.7f, 9.5f, 2.4f, 1.2f, 60f);
         Prop("flag", 46.8f, 9.75f, 2.4f, 1.6f, 0f);
         Prop("mushrooms", 55.4f, 1.3f, 2.4f, 1.3f, 0f);
         Prop("flowers", 56.2f, 5.6f, 2.4f, 1.4f, 0f);

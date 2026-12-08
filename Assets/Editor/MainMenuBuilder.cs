@@ -15,13 +15,12 @@ using UnityEngine.UI;
 /// camera, and the menu UI (Continue / New Game / Settings / Exit).
 /// Menu: Tools > Hardcore Parkour > Build Main Menu
 ///
-/// It also puts MainMenu first in Build Settings and takes the old ResetScene out of the list.
+/// It also puts MainMenu first in Build Settings.
 /// Running it again rebuilds the scene from scratch (hand edits to MainMenu.unity are replaced).
 /// </summary>
 public static class MainMenuBuilder
 {
     const string ScenePath = "Assets/Scenes/MainMenu.unity";
-    const string OldResetScene = "Assets/Scenes/ResetScene.unity";
     const string ModelFolder = "Assets/Textures/Models/FBX format/";
     const string SkyPath = "Assets/AllSkyFree/Cartoon Base BlueSky/Day_BlueSky_Nothing.mat";
     const string MusicPath = "Assets/Audio/NotJamMusicPack/Loopable/ChillMenu_Loopable.wav";
@@ -165,12 +164,10 @@ public static class MainMenuBuilder
         var b = Island("Island B", g, new Vector3(-19f, 2f, 15f), 6f, 6f, 3f, 0.22f, 1.3f);
         Prop("tree-pine", b, new Vector3(1f, 0f, -1f), 4.5f, 0f);
         Prop("mushrooms", b, new Vector3(-1.5f, 0f, 1.2f), 0.5f, 0f);
-        Floater("coin-gold", b, new Vector3(-0.6f, 1.6f, 1.4f), 0.9f, 90f);
 
         var c = Island("Island C", g, new Vector3(21f, -3f, -12f), 7f, 5f, 3f, 0.2f, 2.4f);
         Prop("tree", c, new Vector3(-1.6f, 0f, 0.5f), 4f, 80f);
         Prop("flowers", c, new Vector3(1.8f, 0f, -1.2f), 0.6f, 0f);
-        Floater("star", c, new Vector3(1.5f, 2f, 0.4f), 1f, 70f);
 
         var d = Island("Island D", g, new Vector3(8f, 7f, -24f), 5f, 5f, 2.5f, 0.25f, 0.7f);
         Prop("tree-pine", d, new Vector3(0.8f, 0f, 0.6f), 3.6f, 0f);
@@ -178,7 +175,6 @@ public static class MainMenuBuilder
 
         var e = Island("Island E", g, new Vector3(-6f, -5f, 26f), 6f, 6f, 3f, 0.2f, 3.6f);
         Prop("tree", e, new Vector3(0.6f, 0f, 0.4f), 4.2f, 150f);
-        Floater("coin-gold", e, new Vector3(-1.6f, 1.4f, -1f), 0.8f, -90f);
 
         // Far islands that fade into the fog
         var f = Island("Far Island 1", g, new Vector3(-32f, -1f, -26f), 10f, 8f, 4f, 0.15f, 3f);
@@ -334,17 +330,6 @@ public static class MainMenuBuilder
         var vertical = new Navigation { mode = Navigation.Mode.Vertical };
         foreach (var b in new[] { continueButton, newGameButton, settingsButton, exitButton }) b.navigation = vertical;
 
-        // Hint line under the buttons, hidden until MainMenu.ShowHint fades it in with a message.
-        // The default text is left over from before the Settings screen existed.
-        var hintRect = UI("Hint", root);
-        Place(hintRect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(134f, -330f), new Vector2(700f, 50f));
-        var hint = hintRect.gameObject.AddComponent<CanvasGroup>();
-        hint.alpha = 0f;
-        hint.interactable = false;
-        hint.blocksRaycasts = false;
-        var hintText = Text(hintRect, "Text", "Settings are coming soon", 28f, Cream,
-                            HorizontalAlignmentOptions.Left, VerticalAlignmentOptions.Middle, FontStyles.Italic);
-
         // New Game confirmation (MainMenu only opens it when there is a save to lose)
         var confirm = Img(root, "New Game Confirm", null, new Color(0f, 0f, 0f, 0.55f));
         Stretch(confirm.rectTransform);
@@ -392,8 +377,6 @@ public static class MainMenuBuilder
         menu.confirmPanel = confirm.gameObject;
         menu.confirmYesButton = yesButton;
         menu.confirmNoButton = noButton;
-        menu.hint = hint;
-        menu.hintText = hintText;
         menu.fader = fader;
         menu.music = music;
         menu.sfx = sfx;
@@ -622,14 +605,6 @@ public static class MainMenuBuilder
         SpawnHeight(model, island, localBase, height, yaw);
     }
 
-    /// Spinning pickup hovering over an island.
-    static void Floater(string model, Transform island, Vector3 localBase, float height, float spin)
-    {
-        var go = SpawnHeight(model, island, localBase, height, 0f);
-        // Random phase (radians, roughly 0..2 pi) so floaters don't bob in step with each other
-        if (go != null) AddFloat(go, 0.15f, Random.Range(0f, 6f), spin);
-    }
-
     /// The player character standing on the hero island, looping its idle animation.
     static void Character(Transform island, Vector3 localBase, float yaw)
     {
@@ -772,12 +747,12 @@ public static class MainMenuBuilder
 
     // ------------------------------------------------------------------ project settings
 
-    /// MainMenu goes to index 0 (the scene a build opens with) and ResetScene is removed.
+    /// MainMenu goes to index 0 (the scene a build opens with).
     /// Then warns about any GameProgress level that isn't enabled in Build Settings.
     static void UpdateBuildSettings()
     {
         var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-        scenes.RemoveAll(s => s.path == ScenePath || s.path == OldResetScene);
+        scenes.RemoveAll(s => s.path == ScenePath);
         scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
         EditorBuildSettings.scenes = scenes.ToArray();
 

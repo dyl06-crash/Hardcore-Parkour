@@ -73,8 +73,9 @@ public static partial class CliffLevelBuilder
     //   SECRET (no signs) about 80.2 m, about 6.6 s, 12-14% faster than hard (about 6.12 vs 6.9 s, 11%, with optimal
     //          dash spam). The cave mouth in the inside corner by the spawn (x 0..3) is hidden behind the Cave Screen, a
     //          fallen slab that leaves a 1.5 m crack against the cliff face (the crack costs about 0.85 m, 0.07 s). From
-    //          the spawn you only see the western 0.9 m of the mouth, as a dark crack beside the cliff, and two coins on
-    //          the ground leading to it; from the east (H1, H2, E1-E3) the slab hides it completely (ray-checked).
+    //          the spawn you only see the western 0.9 m of the mouth, as a dark crack beside the cliff with a faint warm
+    //          glow in it, and mushrooms at the foot of the cliff leading to it; from the east (H1, H2, E1-E3) the slab
+    //          hides it completely (ray-checked).
     //          Inside, a lamp-lit cave runs north INSIDE the headland with two dash gates back to back (4 m aprons,
     //          3.6 m and 4.0 m pits: the level's hardest moves). It climbs 0 -> 2.4 -> 4.8 and comes straight out onto
     //          the goal ledge next to a chest.
@@ -179,7 +180,7 @@ public static partial class CliffLevelBuilder
         Wall("Cave Roof Middle", 1.5f, 41.3f, 3f, 13.4f, 14f, 5.8f, G.Shared); // bottom 8.2, z 34.6..48
         Wall("Cave Roof S2 Low", 1.5f, 51.5f, 3f, 7f, 14f, 7f, G.Shared);     // bottom 7.0, z 48..55
         Wall("Cave Roof Exit", 1.5f, 61.5f, 3f, 13f, 14f, 4.4f, G.Shared);    // bottom 9.6, z 55..68
-        Lamp(1.5f, 20.5f, 4.8f);      // deep enough in that the spawn sees no lit doorway
+        Lamp(1.5f, 20.5f, 4.8f);      // deep enough in that the spawn sees no lit doorway (only the small crack glow, see Decoration)
         Lamp(1.5f, 31.3f, 4f);
         Lamp(1.5f, 39.5f, 6.6f);
         Lamp(1.5f, 51.5f, 6.4f);
@@ -199,16 +200,16 @@ public static partial class CliffLevelBuilder
         PortalGate(8f, 82f, 4.8f, 345f, "Cliffs_2");
 
         // ================= Decoration (all off the jump lines; Kenney props have no colliders)
-        // Spawn bay. The Cave Screen hides the cave mouth; two coins on the ground lead to the crack beside the cliff,
-        // and the silver coin and the star wait just inside, out of sight from the spawn.
+        // Spawn bay. The Cave Screen hides the cave mouth; mushrooms at the foot of the cliff (the cave's own plant: the
+        // only ones outside it) lead to the crack beside the cliff, and a small warm glow just inside, behind the slab,
+        // shows in the crack.
         Prop("character-oobi", 2.2f, -3.2f, 0f, 1.4f, 60f);
         Tree("tree-pine", 6.2f, 13f, 0f, 2.4f, 0f);
         Prop("rocks", 5.6f, 15f, 0f, 2.6f, 0f);
         Prop("stones", 3.4f, 11.8f, 0f, 2.2f, 0f);
-        Prop("coin-gold", 1.6f, 11f, 0f, 1.2f, 30f);
-        Prop("coin-gold", 0.9f, 13.8f, 0f, 1.2f, 60f);
-        Prop("coin-silver", 1.2f, 17f, 0f, 1.2f, 90f);
-        Prop("star", 2.5f, 17.6f, 0f, 1.6f, 0f);
+        Prop("mushrooms", 0.5f, 11.4f, 0f, 1.3f, 30f);                        // against the cliff, 1.5 m west of the spawn -> crack line
+        Prop("mushrooms", 0.35f, 12.9f, 0f, 1.2f, 120f);                       // low against the cliff at the crack's west edge, 1.1 m off the line
+        Cliffs2_CaveLamp(2.2f, 17.6f, 1.2f, 2.5f);                            // crack glow: lights the floor and cliff just inside, not the slab's spawn side (3.4 m away)
         Tree("tree-pine-small", 14.4f, -4.6f, 0f, 2.6f, 0f);
         Prop("flag", 15.2f, 14.8f, 0f, 1.6f, 0f);
         Prop("flowers", 0.8f, -1.5f, 0f, 1.6f, 0f);
@@ -227,13 +228,8 @@ public static partial class CliffLevelBuilder
         // Secret cave
         Prop("mushrooms", 2.55f, 17.2f, 0f, 1.6f, 0f);
         Prop("mushrooms", 0.55f, 38.5f, 2.4f, 1.6f, 90f);
-        Prop("coin-silver", 0.4f, 41.8f, 2.4f, 1.2f, 90f);
         Prop("mushrooms", 0.65f, 57.5f, 4.8f, 1.6f, 180f);
-        Prop("jewel", 2.6f, 63.5f, 4.8f, 1.6f, 0f);
         Prop("chest", 0.65f, 71.3f, 4.8f, 1.6f, 90f);   // the secret's reward, just outside the cave exit
-        Prop("jewel", 0.65f, 71.3f, 5.53f, 1.4f, 0f);
-        Prop("coin-gold", 1.2f, 72.6f, 4.8f, 1.2f, 20f);
-        Prop("coin-gold", 0.5f, 70.1f, 4.8f, 1.2f, 70f);
         // Hard
         Prop("flag", 22.2f, 7.7f, 2.4f, 1.5f, 0f);
         Prop("flag", 26.2f, 34.2f, 2.4f, 1.5f, 0f);
@@ -300,7 +296,7 @@ public static partial class CliffLevelBuilder
     //          and a 12 m diagonal leap up to the High Ledge's SW corner.     ~115.5 m, ~9.75 s (9.15-9.3 s with
     //                                                                          dash-spam): about 33-37% faster than easy
     //   SECRET (unsigned)      Door W, a 3 m slot in the face tucked behind a rock fin (the Door W Fin) 9 m from
-    //          the spawn. From the spawn the fin hides the slot completely; two gold coins lead to the fin's
+    //          the spawn. From the spawn the fin hides the slot completely; mushrooms at the fin's foot lead to its
     //          corner, and from there (or from the easy line, which passes the fin's south end) you see the slot
     //          and the warm glow of the cave wall behind it. Inside, a lamp-lit cave INSIDE the wall: an 11 m
     //          run-up, two 2.6 m steps, THE DROP (13 m, the longest dash pit, under the longest roof), then a
@@ -358,7 +354,7 @@ public static partial class CliffLevelBuilder
     //
     // LOOK AND SOUND (installed assets): Deep Dusk sky, the builder's sandstone, Kenney spikes over every dash pit,
     // rope bridges and boardwalks, pines growing out of the three overhangs, plants, grass, flowers and mushrooms on
-    // the ledges, a smugglers' stash (crates, barrel, chest, coins, jewel, star) in the cave, NPC climbers at both
+    // the ledges, a smugglers' stash (crates, barrel, chest) in the cave, NPC climbers at both
     // ends, rope fences and a camp on the beach. The cave and both Rib tunnels are lit by short-range warm lamps
     // (Cliffs2_CaveLamp) whose light stops inside the rock, so nothing outside the face glows. LevelPolish adds the
     // dusk post-processing, dust, backdrop, the Cliffs music (NotJam "Descend") and Kenney footsteps (wood on every
@@ -530,13 +526,13 @@ public static partial class CliffLevelBuilder
         PortalGate(43.5f, 0.75f, 15.4f, 0f, "Cliffs_3");                                         // in Door E (P2): posts sink into the face, slot x 42.87-44.13
 
         // ================= DECORATION (Prop = no collider; Tree trunks are solid, so trees stay off every line)
-        // Beach: a boulder pile against the face behind the spawn, a gold-coin trail to the fin's corner, pebbles in
-        // the corner between fin and jamb (1.7 m off the secret line), a camp at the west end, scrub on the south rim
-        // (west of x -46, 2.7 m or more off hard's run to the SE corner).
+        // Beach: a boulder pile against the face behind the spawn, mushrooms creeping out of the cave round the fin
+        // (the only ones on the beach), pebbles in the corner between fin and jamb (1.7 m off the secret line), a camp
+        // at the west end, scrub on the south rim (west of x -46, 2.7 m or more off hard's run to the SE corner).
         Prop("rocks", -59.5f, -0.9f, 0f, 2.4f, 0f);
         Prop("stones", -45.5f, -0.5f, 0f, 1.6f, 90f);
-        Prop("coin-gold", -48.5f, -1.8f, 0.7f, 1.2f, 0f);                                        // breadcrumbs: dead ahead of the spawn, west of the fin...
-        Prop("coin-gold", -45.6f, -2.9f, 0.7f, 1.2f, 30f);                                       // ...at its corner, where the slot comes into view
+        Prop("mushrooms", -48.1f, -0.5f, 0f, 1f, 30f);                                           // the hint: dead ahead of the spawn at the fin's west foot, 1.5 m off the line along the face...
+        Prop("mushrooms", -45.8f, -0.3f, 0f, 0.9f, 120f);                                        // ...and among the pebbles in its corner, where the slot comes into view
         Prop("character-oobi", -58.5f, -5.5f, 0f, 1.2f, 60f);                                    // a climber seeing you off
         Prop("barrel", -65.5f, -8.5f, 0f, 1f, 0f);
         Prop("barrel", -64.6f, -9.1f, 0f, 1f, 40f);
@@ -569,20 +565,15 @@ public static partial class CliffLevelBuilder
         Prop("plant", 12.5f, -0.3f, 13.2f, 1f, 0f);                                              // E12's far end, past the landing
         Prop("poles", 32.7f, -2.8f, 15.4f, 1f, 0f);                                              // E15 anchor on E14's far end (E14 -> E15 is a level walk; the E13 -> E14 landing is at x 27-29)
         Prop("plant", 32.4f, -0.4f, 15.4f, 1.1f, 0f);
-        // Secret cave: a smugglers' stash in the nook behind the jamb, coins and a jewel against the back wall
-        // (z >= 3.9, off the wall-hugging line at z 2.1), the chest (and a star) past the exit turn
+        // Secret cave: a smugglers' stash in the nook behind the jamb, mushrooms and stones against the back wall
+        // (z >= 3.9, off the wall-hugging line at z 2.1), the chest past the exit turn
         Prop("crate", -45.2f, 3.7f, 0f, 1f, 15f);                                                // nook x -46..-44, behind the jamb: nobody runs through it
         Prop("crate-strong", -45.3f, 2.5f, 0f, 0.9f, 0f);
         Prop("barrel", -44.4f, 4f, 0f, 1f, 0f);
         Prop("mushrooms", -38f, 4.1f, 0f, 1f, 0f);
-        Prop("jewel", -26f, 4.1f, 3.3f, 1f, 0f);
-        Prop("coin-silver", -15f, 4.1f, 5.9f, 1.2f, 0f);
         Prop("stones", -11f, 4f, 5.2f, 1.6f, 0f);
-        Prop("coin-gold", 10f, 4.1f, 5.9f, 1.2f, 0f);                                            // a reward for making the drop
         Prop("mushrooms", 18f, 4.1f, 7.8f, 0.9f, 90f);
-        Prop("coin-silver", 31.5f, 4.1f, 13.6f, 1.2f, 0f);
         Prop("chest", 44.2f, 3.9f, 15.4f, 1.1f, 270f);                                           // the reward, in the corner past the turn into the portal
-        Prop("star", 44.2f, 3.9f, 17.2f, 0.9f, 0f);
         // Goal: flag by the door, a climber waiting, rope fence and scrub on the far rim, pines on the far end
         // (everything east of x 46: hard lands at the SW corner (40,-10), easy comes in at x 40, z -3..0).
         Prop("flag", 46.5f, -1.2f, 15.4f, 1.6f, 0f);
@@ -702,7 +693,7 @@ public static partial class CliffLevelBuilder
     //
     // LOOK AND SOUND (installed assets): Epic Blue Sunset sky (Cliffs 1 pink, Cliffs 2 dusk), the builder's sandstone,
     // Kenney spikes in every pit, rope bridges, pines and plants growing on the shelves, lamps in the tunnels and all
-    // the way up the cave, a camp on the Prow, and the summit finale (flags, chest, coins, jewel, star, characters).
+    // the way up the cave, a camp on the Prow, and the summit finale (flags, chest, camp, characters).
     // Unity reverb zones (StoneCorridor, no extra asset) make the Kenney footsteps and landings echo inside the cave
     // and the two Prow tunnels; no cave zone reaches anyone standing outside the face, and the tunnel zones end within
     // 0.2 m of the mouths.
@@ -853,11 +844,13 @@ public static partial class CliffLevelBuilder
 
         // ================= Decoration
         // the secret slot: a pine right on the line of sight from the spawn (it screens the slot at eye level),
-        // boulders beside it, a star just inside the cave (props have no colliders)
+        // boulders beside it, mushrooms (the cave's plant, as in Cliffs 1 and 2) by the slot and just inside the cave
+        // (props have no colliders)
         Tree("tree-pine", 1.7f, -6.6f, 0f, 2.6f, 0f);
         Prop("rocks", 0.9f, -3.4f, 0f, 2.2f, 90f);
         Prop("stones", 2.4f, -4.4f, 0f, 1.4f, 0f);
-        Prop("star", -4.4f, -1f, 0f, 0.8f, 0f);
+        Prop("mushrooms", 0.4f, -2.4f, 0f, 1f, 60f);                                 // against the face north of the slot, ~2 m off the line into it
+        Prop("mushrooms", -4.6f, -1.2f, 0f, 1f, 150f);                               // inside, at the west wall's foot: seen through the slot
         Prop("mushrooms", -4.5f, -6.3f, 0f, 1.2f, 0f);
         // spawn
         Tree("tree-pine-small", 1.3f, -12.8f, 0f, 2.2f, 0f);
@@ -884,9 +877,6 @@ public static partial class CliffLevelBuilder
         Prop("poles", 65.4f, 55.6f, 6f, 1.2f, 0f);
         // the secret's reward at the end of the cave, beside the mouth (visible from the summit through it)
         Prop("chest", -4.1f, 106.2f, 12f, 1.3f, 180f);
-        Prop("coin-gold", -2.5f, 106.3f, 12f, 1f, 0f);
-        Prop("coin-gold", -3.2f, 105.8f, 12f, 1f, 40f);
-        Prop("jewel", -4.4f, 105.6f, 12f, 0.9f, 0f);
         Prop("mushrooms", -4.55f, 66f, 7.2f, 1f, 90f);
         // the summit: a big summit flag, corner flags, the game's treasure chest, a little camp, characters by the portal
         // (everything north of the gate or on the east side, clear of the landings and the runs to the portal)
@@ -895,11 +885,6 @@ public static partial class CliffLevelBuilder
         Prop("flag", 11.2f, 115.2f, 12f, 1.6f, 0f);
         Prop("flag", 1.2f, 115.2f, 12f, 1.6f, 0f);
         Prop("chest", 5.6f, 111.4f, 12f, 1.6f, 180f);
-        Prop("coin-gold", 6.5f, 108.5f, 12f, 1f, 0f);
-        Prop("coin-silver", 7.4f, 109.4f, 12f, 1f, 30f);
-        Prop("coin-bronze", 6.2f, 110.2f, 12f, 1f, 60f);
-        Prop("jewel", 7.5f, 113.5f, 12f, 1f, 0f);
-        Prop("star", 5f, 113f, 12.6f, 1.2f, 0f);
         Prop("character-oodi", 8.5f, 109f, 12f, 1.2f, 200f);
         Prop("character-oopi", 10.2f, 103f, 12f, 1.2f, 250f);
         Prop("character-oobi", 3f, 109.2f, 12f, 1.2f, 160f);

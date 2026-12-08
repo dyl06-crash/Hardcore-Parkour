@@ -27,8 +27,6 @@ public static partial class IceLevelBuilder
     const string SprintShrinePrefab = "Assets/Prefabs/Sprint Shrine.prefab";
     const string DoubleJumpShrinePrefab = "Assets/Prefabs/Double Jump Shrine.prefab";   // end of Ice_3: the ability for the Forest
     const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
-    const string IceTexture = "Assets/Textures/Floor01.PNG";      // blue cracked ice: ice sheets, thin ice, the frozen lake
-    const string PortalTexture = "Assets/Textures/Floor06.png";   // white cracks: the glowing portal panel
 
     // The death plane sits at DeathY. The frozen lake is just under it, and every cliff reaches down to the lake.
     const float DeathY = -6f;
@@ -492,7 +490,7 @@ public static partial class IceLevelBuilder
             Seamless(p, model, w, d, y - th * (i + 1), th + Tuck, maxTile, mat);
     }
 
-    // Flat sheet of ice made of textured tiles (Floor01) that butt edge to edge. They don't overlap like the
+    // Flat sheet of ice made of tiles that butt edge to edge. They don't overlap like the
     // Kenney tiles do, because overlapping textured faces flicker. Each tile shows the texture once, so the
     // cracks are about the same size everywhere. The tiles have no colliders: the piece's own box does that.
     static void IceTiles(Transform parent, float w, float d, float bottom, float height, float tile, bool isStatic)
@@ -551,7 +549,8 @@ public static partial class IceLevelBuilder
 
         var label = new GameObject("Text");
         label.transform.SetParent(sign.transform, false);
-        label.transform.localPosition = new Vector3(0, 1.9f, -0.35f);   // on the front of the board
+        label.transform.localPosition = new Vector3(0, 1.9f, 0.23f);   // just in front of the board's readable face (local z +0.2)
+        label.transform.localRotation = Quaternion.Euler(0, 180f, 0);   // TMP text is read looking along its own +z: turn it to face the player
         var tmp = label.AddComponent<TextMeshPro>();
         if (TMP_Settings.defaultFontAsset != null) tmp.font = TMP_Settings.defaultFontAsset;
         tmp.text = text;
@@ -692,15 +691,6 @@ public static partial class IceLevelBuilder
         var go = new GameObject("Level Loadout");
         go.transform.SetParent(gameplayGroup, false);
         go.AddComponent<LevelLoadout>().abilities = abilities;
-    }
-
-    // Empty marker where a Double Jump Shrine could go. Nothing is placed yet: the team still needs to
-    // decide whether Double Jump is found here (design doc) or at the start of the Forest (current game).
-    static void DoubleJumpSpot(float x, float z, float top)
-    {
-        var spot = new GameObject("Double Jump Shrine Spot (empty - team to decide)");
-        spot.transform.SetParent(gameplayGroup, false);
-        spot.transform.position = new Vector3(x, top, z);
     }
 
     // Snow doorway with the team's Portal script inside it

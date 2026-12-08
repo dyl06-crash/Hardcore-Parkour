@@ -15,16 +15,15 @@ using UnityEngine.SceneManagement;
 /// (any hand edits to those scenes are replaced), so change the designs there.
 ///
 /// The look, all from the project's own assets:
-///   - Rock: Floor05 (grey cracked stone) turned into a sandstone texture with dark cracks. The builder
-///     saves it once as Assets/Textures/CliffRock.png (delete that file to make it again).
-///   - Wood bridges, rope railings, crumbling/blinking blocks, rocks, trees: the Kenney models.
-///   - Portal: Floor04 (red-orange cracks) glowing orange.
+///   - Rock: plain sandstone-coloured URP materials (CliffRockTop.mat, CliffRock.mat).
+///   - Wood bridges, rope railings, blinking blocks, rocks, trees: the Kenney models.
+///   - Portal: a glowing orange panel (CliffPortal.mat).
 ///
 /// The Cliffs world needs DASH (DashAbility, Q). Every route has a DASH TUNNEL: a pit inside a rock tunnel
 /// whose roof is only 2.2 m above the floor. The low roof stops you jumping high, so even sprint + double
 /// jump falls short (about 6 m at best), but a jump + double jump + dash gets you about 9.5 m.
-/// The spawn of every Cliffs level has a Sprint, a Double Jump and a Dash shrine, so the levels also
-/// work when started from Level Select (shrines you already have don't show).
+/// Each Cliffs level hands out Sprint + Double Jump + Dash through its LevelLoadout, so the levels also
+/// work when started from Level Select.
 /// </summary>
 public static partial class CliffLevelBuilder
 {
@@ -32,13 +31,7 @@ public static partial class CliffLevelBuilder
     const string SceneFolder = "Assets/Scenes/Cliffs";
     const string MaterialFolder = "Assets/Textures/Materials";
     const string PlayerPrefab = "Assets/Player/PlayerCharControl.prefab";
-    const string SprintShrinePrefab = "Assets/Prefabs/Sprint Shrine.prefab";
-    const string DoubleJumpShrinePrefab = "Assets/Prefabs/Double Jump Shrine.prefab";
-    const string DashShrinePrefab = "Assets/Prefabs/Dash Srine.prefab";
     const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
-    const string RockSource = "Assets/Textures/Floor05.png";     // grey cracked stone
-    const string RockTexture = "Assets/Textures/CliffRock.png";  // made from Floor05 by this builder
-    const string PortalTexture = "Assets/Textures/Floor04.png";  // red-orange cracks: the glowing portal panel
 
     const float FloorY = -30f;     // canyon floor far below the routes (decoration)
     const float DeathY = -14f;     // falling below this sends you back to your last checkpoint
@@ -210,20 +203,6 @@ public static partial class CliffLevelBuilder
         TileTop(p, "platform", w, d, 0.3f, 1.7f);
     }
 
-    /// Crumbles a moment after you land on it, comes back a few seconds later.
-    static void Vanish(string name, float x, float z, float w, float d, float top, G g)
-    {
-        var p = Piece(name, x, z, top, g);
-        p.gameObject.isStatic = false;
-        AddBox(p.gameObject, w, 0.5f, d);
-        var visual = Spawn("block-moving-blue", p, new Vector3(0, -0.5f, 0), new Vector3(w, 0.5f, d), 0f);
-        if (visual != null) SetStatic(visual, false);
-        var dp = p.gameObject.AddComponent<DisappearingPlatform>();
-        dp.mode = DisappearingPlatform.Mode.OnTouch;
-        dp.warnTime = 0.5f;
-        dp.goneTime = 2.5f;
-    }
-
     /// Blinks in and out on a timer, no matter where the player is.
     static void Blink(string name, float x, float z, float w, float d, float top, float visible, float hidden, float offset, G g)
     {
@@ -391,7 +370,8 @@ public static partial class CliffLevelBuilder
 
         var label = new GameObject("Text");
         label.transform.SetParent(sign.transform, false);
-        label.transform.localPosition = new Vector3(0, 1.9f, -0.35f);   // on the front of the board
+        label.transform.localPosition = new Vector3(0, 1.9f, 0.23f);   // just in front of the board's readable face (local z +0.2)
+        label.transform.localRotation = Quaternion.Euler(0, 180f, 0);   // TMP text is read looking along its own +z: turn it to face the player
         var tmp = label.AddComponent<TextMeshPro>();
         if (TMP_Settings.defaultFontAsset != null) tmp.font = TMP_Settings.defaultFontAsset;
         tmp.text = text;
@@ -522,28 +502,6 @@ public static partial class CliffLevelBuilder
         player.transform.SetPositionAndRotation(new Vector3(x, top + 1.1f, z), Quaternion.Euler(0, yaw, 0));
     }
 
-    static void Shrine(string prefabPath, float x, float z, float top, float yaw)
-    {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        if (prefab == null) { Debug.LogError("Cliff builder: shrine prefab not found at " + prefabPath); return; }
-        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-        go.transform.SetParent(gameplayGroup, true);
-        go.transform.rotation = Quaternion.Euler(0, yaw, 0);
-        go.transform.position = new Vector3(x, top, z);
-        SitOnGround(go, top);
-    }
-
-    /// All three ability shrines in a row (Sprint, Double Jump, Dash), centred on x, z, facing +z turned by yaw.
-    static void Shrines(float x, float z, float top, float yaw)
-    {
-        Quaternion r = Quaternion.Euler(0, yaw, 0);
-        Vector3 c = new Vector3(x, 0, z);
-        Vector3 a = c + r * new Vector3(-2.5f, 0, 0), b = c + r * new Vector3(2.5f, 0, 0);
-        Shrine(SprintShrinePrefab, a.x, a.z, top, yaw);
-        Shrine(DoubleJumpShrinePrefab, c.x, c.z, top, yaw);
-        Shrine(DashShrinePrefab, b.x, b.z, top, yaw);
-    }
-
     /// Doorway made of rock posts with your Portal script inside it.
     static void PortalGate(float x, float z, float top, float yaw, string nextScene)
     {
@@ -557,7 +515,7 @@ public static partial class CliffLevelBuilder
             GateBlock(gate.transform, new Vector3(side * 1.5f, 1.8f, 0), new Vector3(0.8f, 3.6f, 0.9f));
         GateBlock(gate.transform, new Vector3(0, 3.9f, 0), new Vector3(3.8f, 0.6f, 0.9f));
 
-        // the portal itself: same setup as the one in LV-ParkourTest (trigger cube + Portal)
+        // the portal itself: a trigger cube with the Portal script
         var portal = GameObject.CreatePrimitive(PrimitiveType.Cube);
         portal.name = "Portal";
         portal.transform.SetParent(gate.transform, false);
@@ -691,43 +649,6 @@ public static partial class CliffLevelBuilder
     }
 
     // ------------------------------------------------------------------ assets / settings
-
-    /// Sandstone texture made from Floor05: its light cracks become dark cracks on warm sand-coloured rock.
-    /// Made once and saved as CliffRock.png; delete that file to make it again.
-    static Texture2D MakeRockTexture()
-    {
-        var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(RockTexture);
-        if (existing != null) return existing;
-
-        var src = AssetDatabase.LoadAssetAtPath<Texture2D>(RockSource);
-        if (src == null) { Debug.LogWarning("Cliff builder: rock texture not found at " + RockSource); return null; }
-
-        // copy through the GPU, so the source doesn't need Read/Write turned on
-        int size = Mathf.Min(1024, Mathf.Max(src.width, src.height));
-        var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        Graphics.Blit(src, rt);
-        var prev = RenderTexture.active;
-        RenderTexture.active = rt;
-        var tex = new Texture2D(size, size, TextureFormat.RGB24, false);
-        tex.ReadPixels(new Rect(0, 0, size, size), 0, 0);
-        tex.Apply();
-        RenderTexture.active = prev;
-        RenderTexture.ReleaseTemporary(rt);
-
-        Color sand = new Color(0.87f, 0.71f, 0.53f), crack = new Color(0.5f, 0.37f, 0.27f);
-        Color[] px = tex.GetPixels();
-        for (int i = 0; i < px.Length; i++)
-        {
-            float l = Mathf.Max(px[i].r, Mathf.Max(px[i].g, px[i].b));
-            px[i] = Color.Lerp(sand, crack, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, 0.7f, l)));
-        }
-        tex.SetPixels(px);
-        tex.Apply();
-        File.WriteAllBytes(RockTexture, tex.EncodeToPNG());
-        Object.DestroyImmediate(tex);
-        AssetDatabase.ImportAsset(RockTexture);
-        return AssetDatabase.LoadAssetAtPath<Texture2D>(RockTexture);
-    }
 
     /// Loads a material (or makes a URP Lit one if it doesn't exist yet) and applies these settings to it.
     /// With glow, the texture also becomes the glow map.

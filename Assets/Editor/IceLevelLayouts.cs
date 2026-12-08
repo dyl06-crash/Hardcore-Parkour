@@ -239,12 +239,13 @@ public static partial class IceLevelBuilder
         Prop("barrel", 1.2f, -6.2f, 0f, 1f, 0f);
         Prop("crate", 2.4f, -6f, 0f, 1f, 15f);
         Prop("flag", 6.3f, 6.3f, 0f, 1.2f, 0f);
-        // Secret breadcrumbs: coins lead into the slot, a star waits in the alcove, a jewel glints on S1 below.
-        Prop("coin-gold", -6.55f, -3.1f, 0f, 1f, 0f);            // along the outer wall, beside (not on) the walk in
-        Prop("coin-gold", -6.55f, -1.8f, 0f, 1f, 30f);
-        Prop("coin-gold", -6.55f, -0.5f, 0f, 1f, 60f);
-        Prop("star", -5.85f, 6.5f, 0f, 1f, 0f);                  // against the Inner wall, off the alcove takeoff strip (x -7..-6)
-        Prop("jewel", -13.3f, 2.2f, -0.5f, 1.2f, 0f);
+        // Secret hints (nothing that looks like a pickup): loose stones at the foot of the outer wall lead to the slot,
+        // a warm glow lights the alcove (it spills out through the slot), and a second glow lights S1 below.
+        Prop("stones", -6.6f, -3f, 0f, 0.9f, 0f);                // along the outer wall, beside (not on) the walk in
+        Prop("stones", -6.6f, -0.8f, 0f, 0.8f, 60f);
+        IceGlow("Alcove Glow", -6.4f, 4.5f, 1.4f, 3.5f, 1.6f);    // a light, no model: nothing on the alcove takeoff strip (x -7..-6);
+                                                                //   r 3.5 stops short of the spawn's sprint sign
+        IceGlow("S1 Glow", -13.3f, 2.2f, 0.7f, 5f, 1.4f);         // over S1's south-west corner: shows the landing from the alcove
         // Easy route
         Tree("tree-pine-snow", 35.5f, -2.3f, 2.5f, 2.6f, 0f);    // E3 Corner, back corner
         Tree("tree-pine-snow", 17f, 36f, 5.5f, 2.6f, 0f);        // E8 Lookout, back corner
@@ -270,8 +271,6 @@ public static partial class IceLevelBuilder
         Prop("flag", -13.4f, 158.2f, 12f, 1.3f, 315f);
         Prop("flag", -9.3f, 158.7f, 12f, 1.3f, 315f);
         Prop("chest", -13f, 162f, 12f, 1.2f, 90f);               // reward where the secret tops out
-        Prop("coin-gold", -13.2f, 163.6f, 12f, 1f, 0f);
-        Prop("coin-gold", -12.2f, 163.9f, 12f, 1f, 30f);
 
         return EndScene("Ice_1");
     }
@@ -391,8 +390,9 @@ public static partial class IceLevelBuilder
         Tree("tree-pine-snow", -6.6f, -6.6f, 20f, 2.4f, 0f);
         Tree("tree-snow", -6f, 6.1f, 20f, 2.6f, 90f);
         Prop("rocks", 4.2f, 6.6f, 20f, 1.2f, 0f);
-        Prop("coin-gold", 7.2f, -0.6f, 20.7f, 1.2f, 0f);                                         // breadcrumb: a coin glinting in the slot mouth
-        Prop("star", 7.3f, 7.5f, 21.2f, 0.9f, 0f);                                               // hanging at the back of the alcove
+        Prop("stones", 6f, -0.7f, 20f, 0.8f, 30f);                                               // hint: loose stones at the slot mouth, by the Inner rim's
+                                                                                                 //   south end (west of the slot lane x 6.5..7.9)
+        IceGlow("Alcove Glow", 7.2f, 4.5f, 21.4f, 3.5f, 1.6f);                                   // hint: warm light in the alcove, seen through the slot
         Tree("tree-pine-snow", -26.8f, -22.8f, 14f, 2.6f, 0f);
         Prop("stones", -27.2f, -17.1f, 14f, 1.2f, 0f);
         Tree("tree-snow", 11.2f, -22.9f, 11f, 2.6f, 0f);                                         // E7 south-east corner
@@ -405,11 +405,11 @@ public static partial class IceLevelBuilder
         Tree("tree-pine-snow", -1f, -13.3f, 23.4f, 2.8f, 180f);
         Tree("tree-snow", 6f, -13f, 23.4f, 3f, 0f);
         Prop("stones", 33.4f, 26.4f, 14f, 0.9f, 0f);                                             // H4 corner
-        Prop("coin-gold", 19.3f, 3.8f, 20.9f, 1.2f, 0f);                                         // over the first plunge
-        Prop("coin-gold", 33f, 4.6f, 17.9f, 1.2f, 0f);                                           // over the second
-        Prop("coin-gold", 46.4f, 5f, 14.8f, 1.2f, 0f);                                           // over the third
+        // Warm glows light the landing of each plunge down the canyon (lights only, nothing in the air to dodge)
+        IceGlow("Secret01 Glow", 25.8f, 3.5f, 17.3f, 5f, 1.6f);                                  // first plunge: over Secret01's safe part (spikes from x 27.5)
+        IceGlow("Secret02 Glow", 39.5f, 5.5f, 14.3f, 5f, 1.6f);                                  // second: over the Secret02 thin ice
+        IceGlow("Canyon Mouth Glow", 57.4f, 0.5f, 3.4f, 6f, 1.6f);                               // third: over the chest at the canyon mouth
         Prop("chest", 57.4f, 0.5f, 2f, 1.1f, 60f);                                               // reward at the canyon mouth
-        Prop("jewel", 58.3f, -0.1f, 2f, 1.1f, 0f);
         Prop("character-oodi", 68.4f, 7.6f, 2f, 1.2f, 240f);                                     // camp keeper
         Prop("character-oopi", 69.6f, 0.6f, 2f, 1.2f, 290f);
         Tree("tree-pine-snow", 70.5f, 12.6f, 2f, 3f, 0f);
@@ -445,12 +445,12 @@ public static partial class IceLevelBuilder
     //                        Jumps 64-80% (HB14->HB15 5.78 m up 1.2 = 80.3%, Start->HB1 7 m up 0.5 = 79.7%).
     //                        Perfect run ~17.8 s, about 40% faster than easy.
     //   SECRET (no signs)    a sealed canyon straight up the middle. Way in: the hidden step behind the big pine in the
-    //                        spawn's north-west corner (a star on the wall top above it is the hint), up onto the 2.4 m
-    //                        north wall, walk off into the canyon. Four wall-less ramps, three 6.2 m hops up 1.2 (86.1%)
-    //                        onto thin ice, blinking ice and thin ice, then a flat leap over the citadel's spiked lip
-    //                        (79.7% at the landing, 83.5% from the last legal take-off spot). The hardest jumps in the
-    //                        level and the fastest way: perfect run ~11 s, about 38% faster than hard. One checkpoint
-    //                        halfway (Secret04, ~5 s in). A chest waits where it lands.
+    //                        spawn's north-west corner (a crate and a warm glow on the wall top above it are the hint),
+    //                        up onto the 2.4 m north wall, walk off into the canyon. Four wall-less ramps, three 6.2 m
+    //                        hops up 1.2 (86.1%) onto thin ice, blinking ice and thin ice, then a flat leap over the
+    //                        citadel's spiked lip (79.7% at the landing, 83.5% from the last legal take-off spot). The
+    //                        hardest jumps in the level and the fastest way: perfect run ~11 s, about 38% faster than
+    //                        hard. One checkpoint halfway (Secret04, ~5 s in). A chest waits where it lands.
     //   MEDIUM crossovers: none. The two sides are 17+ m apart with the sealed canyon between them.
     //
     // Every route needs Sprint: none of them can be finished with walking jumps (easy 6.6 m flat vs 6.1 m walking
@@ -655,11 +655,14 @@ public static partial class IceLevelBuilder
             PortalGate(0f, 123f, 22f, 0f, "Forest_1");   // between the gate towers, in front of the keep
 
             // ================= Decoration (collider-free props, and trees kept off every run and jump line)
-            // Spawn: a guide by the easy sign, supplies by the backstop, and a star on the wall top above the hidden step
+            // Spawn: a guide by the easy sign, supplies by the backstop, and a crate lit by a warm glow on the wall top above
+            // the hidden step
             Prop("character-oobi", 5.6f, 3.2f, 0f, 1.2f, 230f);   // a guide by the easy sign, looking back at you
             Prop("crate", -5.6f, -6.2f, 0f, 1.8f, 15f);
             Prop("barrel", -4.4f, -6.3f, 0f, 1.6f, 0f);
-            Prop("star", -6.9f, 7.4f, 2.4f, 1.6f, 0f);   // breadcrumb: something is up there (the way into the canyon)
+            Prop("crate", -6.9f, 7.4f, 2.4f, 1f, 20f);   // hint: someone stores things up there (the way into the canyon); west of the
+                                                         //   step's climb (x -6..-4), sticks up over the wall from the spawn
+            IceGlow("Wall Top Glow", -6.6f, 7.4f, 3.4f, 4f, 1.8f);   // warms the wall top, the hidden step and the pine in front of it
             Tree("tree-snow", 5.5f, -5.5f, 0f, 3f, 0f);
             // Easy route: snowy pines in the outside corners of the turns, away from every run and take-off line
             Tree("tree-pine-snow", 21.5f, -2f, 0f, 2.6f, 0f);
@@ -719,9 +722,6 @@ public static partial class IceLevelBuilder
             Prop("character-oozi", 7.5f, 111f, 22f, 1.2f, 120f);   // the shrine keeper, by the south rim between the easy and secret arrivals
             // The secret's reward, just past the spiked lip where it lands
             Prop("chest", -3.8f, 112.6f, 22f, 1.8f, 180f);
-            Prop("coin-gold", -5f, 112.2f, 22f, 1.4f, 20f);
-            Prop("coin-gold", -2.7f, 112.1f, 22f, 1.4f, 70f);
-            Prop("jewel", -3.8f, 113.7f, 22f, 1.4f, 0f);
 
             return EndScene("Ice_3");
         }
@@ -768,6 +768,21 @@ public static partial class IceLevelBuilder
             float t = count > 1 ? i / (float)(count - 1) : 0.5f;
             Prop("block-snow", Mathf.Lerp(x1, x2, t), Mathf.Lerp(z1, z2, t), top, 0.8f, 0f);
         }
+    }
+
+    // Warm point light at (x, y, z) (no shadows, no model, no collider), the secret hints in all three Ice levels:
+    // a glow reads as "something is over there" without looking like a pickup. No shadows means it shines through
+    // walls, so keep the range short near the signed routes. Same warm colour as the Cliffs lamps.
+    static void IceGlow(string name, float x, float z, float y, float range, float intensity)
+    {
+        var l = new GameObject(name).AddComponent<Light>();
+        l.transform.SetParent(decorGroup, false);
+        l.transform.position = new Vector3(x, y, z);
+        l.type = LightType.Point;
+        l.color = new Color(1f, 0.76f, 0.48f);
+        l.range = range;
+        l.intensity = intensity;
+        l.shadows = LightShadows.None;
     }
 }
 #endif

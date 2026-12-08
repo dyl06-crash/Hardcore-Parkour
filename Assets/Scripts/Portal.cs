@@ -5,8 +5,8 @@ using UnityEngine.SceneManagement;
 // stopwatch and loads nextScene. The level builders place it and set nextScene for each level.
 public class Portal : MonoBehaviour
 {
-    // Scene name to load; it must be in Build Settings. "MovementTest" is only the old default.
-    public string nextScene = "MovementTest";
+    // Scene name to load; it must be in Build Settings. Every level sets its own; MainMenu is the fallback.
+    public string nextScene = "MainMenu";
     // Jingle played as you go through (set by LevelPolish; empty = silent)
     public AudioClip enterSound;
 
