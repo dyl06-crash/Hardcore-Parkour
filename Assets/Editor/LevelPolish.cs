@@ -709,6 +709,7 @@ public static class LevelPolish
         steps.stone = Clips("footstep_concrete_");
         steps.wood = Clips("footstep_wood_");
         steps.landing = Clips("impactSoft_medium_");
+        steps.volume = 0.25f;   // quiet enough to sit under the music
     }
 
     static AudioClip[] Clips(string prefix)

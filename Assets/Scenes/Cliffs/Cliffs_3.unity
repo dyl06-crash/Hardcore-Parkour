@@ -291035,7 +291035,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 75914b06414e1fa4dae25a89a4da8212, type: 3}
   - {fileID: 8300000, guid: e000e16b34745694088337a1f3a6d721, type: 3}
   - {fileID: 8300000, guid: 6bbca7c82ed08aa4fb3177cb5ec3e2dc, type: 3}
-  volume: 0.45
+  volume: 0.25
   strideWalk: 2.2
   strideSprint: 3
 --- !u!1 &1211221620

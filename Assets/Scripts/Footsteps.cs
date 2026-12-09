@@ -15,7 +15,7 @@ public class Footsteps : MonoBehaviour
 
     public Surface defaultSurface = Surface.Grass;
     public AudioClip[] snow, grass, stone, wood, landing;
-    [Range(0f, 1f)] public float volume = 0.45f;
+    [Range(0f, 1f)] public float volume = 0.25f;
     public float strideWalk = 2.2f;     // metres between steps when walking
     public float strideSprint = 3f;     // ... and when sprinting
 
