@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/2/2026
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
@@ -24,8 +26,10 @@ public static partial class ForestLevelBuilder
     const string PortalMaterialPath = "Assets/Textures/Materials/ForestPortal.mat";
     const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
 
-    const float FloorY = -26f;      // decorative forest floor far below the route
+    const float FloorY = -38f;      // decorative forest floor far below the route (deep enough for a 20 m canopy under the death plane)
     const float DeathY = -14f;      // falling below this sends you back to the start
+    const float Tuck = 0.35f;       // how far an earth body reaches up into the grass top on it
+    const float Overlap = 0.3f;     // a joint piece reaches this far onto each platform (only where tops partly meet)
 
     enum G { Shared, Easy, Hard, Secret }   // which route a piece belongs to (each gets its own folder in the Hierarchy)
 
@@ -52,6 +56,7 @@ public static partial class ForestLevelBuilder
         models.Clear(); modelBounds.Clear(); missing.Clear();
         EnsureFolder(SceneFolder);
         portalMat = MakePortalMaterial();
+        EarthBody.Prepare();   // solid earth bodies + platform tops joined into one piece
 
         var built = new List<string>();
         built.Add(BuildForest1());
@@ -71,6 +76,7 @@ public static partial class ForestLevelBuilder
     static void BeginScene(string title, string skyPath, Color fog)
     {
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        EarthBody.ResetTops();
 
         // the player prefab brings its own camera
         var cam = GameObject.Find("Main Camera");
@@ -112,6 +118,7 @@ public static partial class ForestLevelBuilder
 
     static string EndScene(string sceneName)
     {
+        EarthBody.PlaceTops(groundLayer, Overlap);   // platform tops and earth bodies, joined where they touch
         Loadout(loadout);
         LevelPolish.Apply(LevelPolish.World.Forest, root, FloorY);   // post-processing, fireflies, backdrop, props, music, footsteps
         string path = SceneFolder + "/" + sceneName + ".unity";
@@ -145,18 +152,17 @@ public static partial class ForestLevelBuilder
     {
         var p = Piece(name, x, z, top, g);
         AddBox(p.gameObject, w, 1f, d);
-        TileTop(p, "block-grass-overhang-large", w, d, 1f, 2.1f);
+        EarthBody.AddTop(p, "block-grass-overhang-large", x, z, w, d, top);   // one piece, placed at the end of the scene
 
-        // tapered underside so it reads as a chunk of earth, not a slab
+        // tapered underside so it reads as a chunk of earth, not a slab: solid earth steps, each with a collider
         float y = -1f;
         float[] widths = { 0.8f, 0.55f, 0.3f };
         float rest = Mathf.Max(h - 1f, 0f);
         for (int i = 0; i < widths.Length && rest > 0.05f; i++)
         {
             float layer = Mathf.Min(rest, i == 0 ? 1.2f : 1f);
-            var chunk = Spawn("block-grass-large-tall", p, new Vector3(0, y - layer, 0),
-                              new Vector3(w * widths[i], layer, d * widths[i]), (i * 90f) % 360f);
-            if (chunk != null) FitBox(chunk, "block-grass-large-tall");
+            float reach = i == 0 ? Tuck : 0f;   // the first step reaches up into the grass top
+            EarthBody.Box(p, new Vector3(0, y - layer / 2f + reach / 2f, 0), new Vector3(w * widths[i], layer + reach, d * widths[i]), groundLayer, true);
             y -= layer;
             rest -= layer;
         }
@@ -165,25 +171,14 @@ public static partial class ForestLevelBuilder
     /// Solid block of earth (cliffs, walls, pillars). Its body goes h metres down from the top.
     static Transform Column(string name, float x, float z, float w, float d, float top, float h, G g)
     {
+        h = ToFloor(top, h);
         var p = Piece(name, x, z, top, g);
         AddBox(p.gameObject, w, h, d);
-        TileTop(p, "block-grass-large", w, d, 1f, 2.1f);
+        EarthBody.AddTop(p, "block-grass-large", x, z, w, d, top);   // one piece, placed at the end of the scene
 
-        float body = h - 1f;
-        if (body <= 0.05f) return p;
-        int nx = Mathf.Max(1, Mathf.CeilToInt(w / 4.2f));
-        int nz = Mathf.Max(1, Mathf.CeilToInt(d / 4.2f));
-        int ny = Mathf.Max(1, Mathf.CeilToInt(body / 4f));
-        float tw = w / nx, td = d / nz, th = body / ny;
-        for (int iy = 0; iy < ny; iy++)
-            for (int ix = 0; ix < nx; ix++)
-                for (int iz = 0; iz < nz; iz++)
-                {
-                    float cx = -w / 2 + tw * (ix + 0.5f);
-                    float cz = -d / 2 + td * (iz + 0.5f);
-                    float by = -1f - th * (iy + 1);
-                    Spawn("block-grass-large-tall", p, new Vector3(cx, by, cz), new Vector3(tw, th, td), 0f);
-                }
+        // body: one solid piece of earth reaching up into the grass top (stacked Kenney blocks striped every layer),
+        // also placed at the end of the scene so it meets the bodies beside it with no gap
+        if (h - 1f > 0.05f) EarthBody.AddBody(p, x, z, w, d, top - EarthBody.UnderLip, top - h);
         return p;
     }
 
@@ -193,6 +188,13 @@ public static partial class ForestLevelBuilder
     static void Barrier(string name, float x, float z, float w, float d, float top, float h, G g)
     {
         Column(name, x, z, w, d, top, h, g).gameObject.layer = 0;
+    }
+
+    /// A body that goes down past the death plane is a trunk standing on the forest floor: it goes all the way down
+    /// to it (so the layouts can say "down to the floor" without knowing how deep the floor is). Others stay as given.
+    static float ToFloor(float top, float h)
+    {
+        return top - h < DeathY ? top - FloorY : h;
     }
 
     /// Wooden plank platform or bridge (0.3 m thick).
@@ -206,18 +208,17 @@ public static partial class ForestLevelBuilder
     /// Hexagon stump column going h metres down. diam = width across its flat sides (corner to corner is 1.15 x diam).
     static void Hex(string name, float x, float z, float diam, float top, float h, G g)
     {
+        h = ToFloor(top, h);
         var p = Piece(name, x, z, top, g);
         Bounds b = ModelBounds("block-grass-hexagon");
         HexCollider(p, b, diam, h);                     // shaped like the hexagon you see
         float s = b.size.x > 0 ? diam / Mathf.Min(b.size.x, b.size.z) : 1f;
         Spawn("block-grass-hexagon", p, new Vector3(0, -1f, 0), new Vector3(b.size.x * s, 1f, b.size.z * s), 0f);
 
+        // body: one solid hexagon column of earth, reaching up into the grass top
         float body = h - 1f;
-        int ny = Mathf.Max(1, Mathf.CeilToInt(body / 2f));
-        float th = body / ny;
-        for (int i = 0; i < ny; i++)
-            Spawn("block-grass-hexagon", p, new Vector3(0, -1f - th * (i + 1), 0),
-                  new Vector3(b.size.x * s * 0.92f, th, b.size.z * s * 0.92f), 0f);
+        if (body > 0.05f)
+            EarthBody.Hex(p, new Vector3(0, -1f - body / 2f + Tuck / 2f, 0), diam * 0.92f, body + Tuck, groundLayer);
     }
 
     /// Crumbles a moment after you land on it, comes back a few seconds later.
@@ -352,7 +353,8 @@ public static partial class ForestLevelBuilder
     {
         float w = maxX - minX, d = maxZ - minZ;
         var center = new Vector3((minX + maxX) / 2f, FloorY, (minZ + maxZ) / 2f);
-        Spawn("block-grass-low-large", floorGroup, center - new Vector3(0, 1f, 0), new Vector3(w, 1f, d), 0f);
+        const float pad = 60f;    // the floor reaches as far as the trees under the level (LevelPolish.FillBelow)
+        Spawn("block-grass-low-large", floorGroup, center - new Vector3(0, 1f, 0), new Vector3(w + 2f * pad, 1f, d + 2f * pad), 0f);
 
         var plane = new GameObject("DeathPlane");
         plane.transform.SetParent(gameplayGroup, false);

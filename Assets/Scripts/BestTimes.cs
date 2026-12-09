@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/6/2026
 using UnityEngine;
 
 // Level list + saved best times (PlayerPrefs). Static so any script can use it.

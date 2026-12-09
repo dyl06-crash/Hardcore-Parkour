@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 12/4/2026
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEditor;
@@ -30,7 +32,6 @@ public static partial class IceLevelBuilder
         string path;
         loadout = null;                                   // no LevelLoadout (see the top of this file)
         music = "SwitchWithMeTheme_Loopable.wav";         // lighter than the Ice world's track
-        rng = new System.Random(4);
         try { path = BuildPracticeLevel(); }
         finally { loadout = new[] { AbilityType.Sprint }; music = null; }
 

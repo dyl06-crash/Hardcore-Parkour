@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/6/2026
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -6,7 +8,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Esc menu: Resume, Level Select (with best times), Settings, Main Menu. Added by GameUI.
+// Esc menu: Resume, Level Select (with best times; levels unlock in order), Settings, Main Menu. Added by GameUI.
+// Also shows the "You win" screen when the last level's portal is reached (ShowVictory).
 // Styled like the main menu (MainMenuBuilder): a dark shade down the left side, a cream title with a drop
 // shadow, and cream rounded buttons that turn green, grow and slide when you hover them (MenuButtonFx).
 public class PauseMenu : MonoBehaviour
@@ -33,9 +36,11 @@ public class PauseMenu : MonoBehaviour
     Button resumeButton;    // selected when the menu opens, like Continue on the main menu
     Button backButton;      // selected when Level Select opens
 
-    readonly List<TextMeshProUGUI> bestTexts = new List<TextMeshProUGUI>();   // "Best:" labels
+    readonly List<TextMeshProUGUI> bestTexts = new List<TextMeshProUGUI>();   // "Best:" / "Locked" labels
+    readonly List<Button> levelButtons = new List<Button>();                 // one per level, greyed out while locked
     readonly List<Behaviour> playerScripts = new List<Behaviour>();          // scripts we turned off
     bool turnPlayerBackOn;                                                   // resume waiting for LateUpdate
+    bool victoryShown;                                                       // the game is over: Esc does nothing
 
     // Clears the static each Play, so it's still reset if domain reload is turned off (Enter Play Mode Options)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -146,9 +151,10 @@ public class PauseMenu : MonoBehaviour
             float y = 190 - (i % perColumn) * 150;                    // rows 150px apart
 
             Button button = MenuButton(box.transform, level.displayName, level.displayName.ToUpper(), 64f, 30f, Sage, true,
-                                       () => LoadLevel(level.sceneName));
+                                       () => { if (GameProgress.IsUnlocked(level.sceneName)) LoadLevel(level.sceneName); });
             Place((RectTransform)button.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                   new Vector2(x, y), new Vector2(320f, 64f));
+            levelButtons.Add(button);
 
             var best = Text(box.transform, "Best Time", "", 26f, new Color(Ink.r, Ink.g, Ink.b, 0.7f),
                             HorizontalAlignmentOptions.Center, VerticalAlignmentOptions.Middle, FontStyles.Italic);
@@ -185,7 +191,7 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+        if (victoryShown || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
 
         if (!IsPaused) Pause();
         else if (settings.IsOpen) settings.Close();  // Esc on Settings saves and goes back
@@ -265,17 +271,121 @@ public class PauseMenu : MonoBehaviour
 
     void ShowLevelSelect()
     {
-        // Refresh best times each time the panel opens
+        // Refresh best times and locks each time the panel opens. A level opens once the one before it is
+        // finished (GameProgress), so levels are played in order.
         for (int i = 0; i < BestTimes.Levels.Length; i++)
         {
-            bestTexts[i].text = BestTimes.TryGet(BestTimes.Levels[i].sceneName, out float best)
-                ? "Best: " + BestTimes.Format(best)
-                : "Best: --:--";
+            string scene = BestTimes.Levels[i].sceneName;
+            bool unlocked = GameProgress.IsUnlocked(scene);
+            levelButtons[i].interactable = unlocked;   // MenuButtonFx fades it while locked
+
+            if (!unlocked)
+                bestTexts[i].text = "Finish " + GameProgress.DisplayName(GameProgress.PreviousLevel(scene)) + " first";
+            else
+                bestTexts[i].text = BestTimes.TryGet(scene, out float best) ? "Best: " + BestTimes.Format(best) : "Best: --:--";
         }
 
         mainPanel.SetActive(false);
         levelPanel.SetActive(true);
         Select(backButton);
+    }
+
+    // ------------------------------------------------------------------ victory screen
+
+    /// Called by the last level's Portal: freezes the game and shows "You win" with the run's time,
+    /// in the same cream box style as Level Select. Its only button goes back to the main menu.
+    public void ShowVictory(string levelSceneName, bool timed, float time, bool newBest)
+    {
+        if (victoryShown) return;
+        victoryShown = true;
+
+        // Freeze the level and hand the mouse back, like Pause() does
+        IsPaused = true;
+        Time.timeScale = 0f;
+        if (!turnPlayerBackOn) playerScripts.Clear();
+        turnPlayerBackOn = false;
+        AddPlayerScript(FindAnyObjectByType<PlayerMovement>());
+        AddPlayerScript(FindAnyObjectByType<PlayerCamera>());
+        AddPlayerScript(FindAnyObjectByType<PlayerInteractor>());
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        root.SetActive(true);
+        mainPanel.SetActive(false);
+        levelPanel.SetActive(false);
+        settings.Hide();
+
+        Button mainMenu = BuildVictoryPanel(levelSceneName, timed, time, newBest);
+        Select(mainMenu);
+    }
+
+    Button BuildVictoryPanel(string levelSceneName, bool timed, float time, bool newBest)
+    {
+        var panel = Img(root.transform, "Victory Panel", null, new Color(0f, 0f, 0f, 0.55f));
+        Stretch(panel.rectTransform);
+
+        var box = Img(panel.transform, "Box", rounded, Cream);
+        Place(box.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+              new Vector2(1080f, 700f));
+
+        // Big title with a light green bar under it, like the main menu's title
+        var title = Text(box.transform, "Title", "YOU WIN!", 110f, Ink,
+                         HorizontalAlignmentOptions.Center, VerticalAlignmentOptions.Middle, FontStyles.Bold);
+        title.characterSpacing = 6f;
+        Line(title, 245f, 130f);
+        var bar = Img(box.transform, "Title Bar", rounded, Leaf);
+        Place(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 170f), new Vector2(180f, 10f));
+
+        var subtitle = Text(box.transform, "Subtitle", "You finished every level of Hardcore Parkour!", 38f, Ink,
+                            HorizontalAlignmentOptions.Center, VerticalAlignmentOptions.Middle, FontStyles.Normal);
+        Line(subtitle, 115f, 60f);
+
+        // This run's time on the last level, and whether it was a record
+        if (timed)
+        {
+            var runTime = Text(box.transform, "Run Time", GameProgress.DisplayName(levelSceneName) + " time: " + BestTimes.Format(time),
+                               44f, Ink, HorizontalAlignmentOptions.Center, VerticalAlignmentOptions.Middle, FontStyles.Bold);
+            Line(runTime, 30f, 60f);
+
+            string bestLine = newBest ? "New best time!"
+                : BestTimes.TryGet(levelSceneName, out float best) ? "Best: " + BestTimes.Format(best) : "";
+            var record = Text(box.transform, "Best Time", bestLine, 32f, newBest ? LeafDark : new Color(Ink.r, Ink.g, Ink.b, 0.7f),
+                              HorizontalAlignmentOptions.Center, VerticalAlignmentOptions.Middle, FontStyles.Italic);
+            Line(record, -20f, 50f);
+        }
+
+        // All the best times added up, once every level has one
+        float total = 0f;
+        bool allTimed = true;
+        foreach (BestTimes.LevelInfo level in BestTimes.Levels)
+        {
+            if (BestTimes.TryGet(level.sceneName, out float best)) total += best;
+            else allTimed = false;
+        }
+        if (allTimed)
+        {
+            var totalText = Text(box.transform, "Total", "All your best times added up: " + BestTimes.Format(total), 32f,
+                                 Ink, HorizontalAlignmentOptions.Center, VerticalAlignmentOptions.Middle, FontStyles.Normal);
+            Line(totalText, -80f, 50f);
+        }
+
+        var credits = Text(box.transform, "Credits", "Made by Fletcher Johnson, Dylan Meyer and Reese Sprenger", 26f,
+                           new Color(Ink.r, Ink.g, Ink.b, 0.7f), HorizontalAlignmentOptions.Center, VerticalAlignmentOptions.Middle,
+                           FontStyles.Italic);
+        Line(credits, -150f, 40f);
+
+        Button mainMenu = MenuButton(box.transform, "Main Menu", "MAIN MENU", 70f, 32f, Sage, true,
+                                     () => LoadLevel(GameProgress.MainMenuScene));
+        Place((RectTransform)mainMenu.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+              new Vector2(0f, -250f), new Vector2(340f, 70f));
+        return mainMenu;
+    }
+
+    // Centres a full-width text line in the victory box at height y
+    static void Line(TextMeshProUGUI text, float y, float height)
+    {
+        Place(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+              new Vector2(0f, y), new Vector2(1000f, height));
     }
 
     void LoadLevel(string sceneName)

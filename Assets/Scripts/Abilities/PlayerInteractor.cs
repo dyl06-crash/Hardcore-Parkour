@@ -1,4 +1,5 @@
-//Written by Dylan Meyer 10/20/2026
+// Dylan Meyer
+// 10/20/2026
 using UnityEngine;
 using UnityEngine.InputSystem;
 /// <summary>

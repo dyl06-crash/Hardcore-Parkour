@@ -1,4 +1,5 @@
-//Written by Dylan Meyer 10/20/2026
+// Dylan Meyer, Fletcher Johnson
+// 10/20/2026
 using UnityEngine;
 /// <summary>
 /// Put on a GameObject to have it become "interactible". 

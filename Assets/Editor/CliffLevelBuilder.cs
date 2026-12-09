@@ -1,3 +1,5 @@
+// Reese Sprenger, Fletcher Johnson
+// 12/3/2026
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
@@ -33,7 +35,7 @@ public static partial class CliffLevelBuilder
     const string PlayerPrefab = "Assets/Player/PlayerCharControl.prefab";
     const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
 
-    const float FloorY = -30f;     // canyon floor far below the routes (decoration)
+    const float FloorY = -42f;     // canyon floor far below the routes (decoration; deep enough for the pines and spires under the death plane)
     const float DeathY = -14f;     // falling below this sends you back to your last checkpoint
     const float TopTile = 3f;      // biggest rock tile on walking surfaces (each tile shows the texture once)
     const float BodyTile = 5f;     // biggest rock tile on cliff bodies
@@ -160,6 +162,9 @@ public static partial class CliffLevelBuilder
     /// Solid block of sandstone: cliffs, canyon walls, pillars, tunnel walls and roofs. Its body goes h metres down.
     static Transform Rock(string name, float x, float z, float w, float d, float top, float h, G g)
     {
+        // a body that goes down past the death plane stands on the canyon floor: it goes all the way down to it,
+        // so no rock hangs in the air over the canyon. Others (roofs, overhangs) stay as given.
+        if (top - h < DeathY) h = top - FloorY;
         var p = Piece(name, x, z, top, g);
         AddBox(p.gameObject, w, h, d);
         float cap = Mathf.Min(1f, h);
@@ -387,7 +392,7 @@ public static partial class CliffLevelBuilder
     /// The dry canyon floor far below the routes (rock, boulders and a few pines) and the death plane.
     static void CanyonFloor(float minX, float maxX, float minZ, float maxZ)
     {
-        const float pad = 40f;
+        const float pad = 60f;    // the floor reaches as far as the trees under the level (LevelPolish.FillBelow)
         float x0 = minX - pad, x1 = maxX + pad, z0 = minZ - pad, z1 = maxZ + pad;
         float w = x1 - x0, d = z1 - z0;
         var center = new Vector3((x0 + x1) / 2f, FloorY, (z0 + z1) / 2f);

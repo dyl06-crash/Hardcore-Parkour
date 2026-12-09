@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/2/2026
 //Platforms that vanish (Forest, Ice thin/blinking ice, Cliffs). Does not touch player movement.
 using UnityEngine;
 

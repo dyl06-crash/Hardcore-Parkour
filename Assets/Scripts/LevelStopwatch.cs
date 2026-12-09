@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/6/2026
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -76,12 +78,12 @@ public class LevelStopwatch : MonoBehaviour
         timeText.text = "<mspace=0.6em>" + BestTimes.Format(Elapsed) + "</mspace>";
     }
 
-    // Called by Portal: stop the clock and save if it's a record
-    public void Finish()
+    // Called by Portal: stop the clock and save if it's a record. Returns true for a new best time.
+    public bool Finish()
     {
-        if (!running) return;   // only count once
+        if (!running) return false;   // only count once
         running = false;
 
-        BestTimes.Submit(sceneName, Elapsed);   // saves it if it's a new best
+        return BestTimes.Submit(sceneName, Elapsed);   // saves it if it's a new best
     }
 }

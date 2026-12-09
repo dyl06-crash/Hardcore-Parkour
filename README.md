@@ -40,12 +40,14 @@ Abilities are added one world at a time:
 
 ## Levels
 
-Main Menu → Practice → Ice 1, 2, 3 → Forest 1, 2, 3 → Cliffs 1, 2, 3 → back to the Main Menu.
+Main Menu → Practice → Ice 1, 2, 3 → Forest 1, 2, 3 → Cliffs 1, 2, 3 → a "You win" screen → back to the Main Menu.
 
 - Flags are checkpoints. If you fall, you go back to the last flag you touched.
 - Thin ice and crumbling blocks break a moment after you land on them.
 - Blinking blocks appear and disappear on a timer.
 - The timer starts on your first input. Your best time for each level is saved and shown in the pause menu.
+- Levels unlock in order. Level Select in the pause menu only opens a level once you have finished the one
+  before it. New Game locks them again.
 
 ## Opening the project
 

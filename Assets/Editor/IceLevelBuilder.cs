@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/19/2026
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
@@ -12,9 +14,9 @@ using UnityEngine.SceneManagement;
 // so change the level designs in IceLevelLayouts.cs, not by hand in the scenes.
 //
 // How the levels are put together:
-//   - Every platform is a snowy cliff ("mesa") that rises out of a frozen lake, so nothing floats in the air.
+//   - Every platform is a snowy cliff ("mesa") that rises out of a snowy valley, so nothing floats in the air.
 //   - Bridges and ramps join the platforms of the same route, so each route reads as one structure.
-//   - Gaps between cliffs are crevasses. Falling into the lake hits the death plane and respawns you
+//   - Gaps between cliffs are crevasses. Falling into one hits the death plane and respawns you
 //     at the last checkpoint.
 //   - Each level forks into a SAFE route (long, small jumps), a MAIN route, and a FAST route
 //     (short, big jumps). Signs at each fork say which way is which.
@@ -28,16 +30,17 @@ public static partial class IceLevelBuilder
     const string DoubleJumpShrinePrefab = "Assets/Prefabs/Double Jump Shrine.prefab";   // end of Ice_3: the ability for the Forest
     const string CheckpointPrefab = "Assets/Prefabs/Checkpoint.prefab";
 
-    // The death plane sits at DeathY. The frozen lake is just under it, and every cliff reaches down to the lake.
+    // The death plane sits at DeathY. The valley floor is well under it (room for the pine forest that fills the
+    // crevasses, LevelPolish), and every cliff reaches down to the floor.
     const float DeathY = -6f;
-    const float LakeTop = DeathY - 2f;
+    const float FloorTop = DeathY - 26f;   // deep enough for a 20 m pine canopy under the death plane
 
-    // Kenney blocks have a rounded snow edge on every side, so blocks placed edge to edge leave a
-    // groove at each seam. Overlapping neighbours tucks each inner edge under the next block's flat top.
-    const float Overlap = 0.3f;    // how much neighbouring tiles overlap (metres)
-    const float MaxTile = 3f;      // biggest tile on walking surfaces, keeps the rounded edge small
-    const float BodyTile = 6f;     // biggest tile for cliff bodies (seen from further away, so fewer, bigger pieces)
-    const float Tuck = 0.35f;      // how far lower layers reach up into the layer above (hides their snow cap)
+    // Kenney blocks have a rounded snow edge on every side, so blocks placed edge to edge leave a groove at each
+    // seam. So every surface is ONE block (9-sliced, EarthBody.KenneyBlock), and platform tops that meet edge to edge are joined into one
+    // piece (EarthBody.PlaceTops). Cliff bodies are one solid piece each (EarthBody).
+    const float Overlap = 0.3f;    // a joint piece reaches this far onto each platform (only where tops partly meet)
+    const float MaxTile = 3f;      // biggest ice tile (each one shows the ice texture once)
+    const float Tuck = 0.35f;      // how far a body reaches up into the piece on top of it
 
     // Sign colours, so each route has its own colour everywhere it's labelled
     static readonly Color SafeColor = new Color(0.45f, 0.8f, 1f);    // blue = safe and slow
@@ -48,13 +51,12 @@ public static partial class IceLevelBuilder
     enum G { Shared, Easy, Main, Hard }
 
     static int groundLayer;
-    static Transform root, sharedGroup, easyGroup, mainGroup, hardGroup, wallGroup, decorGroup, lakeGroup, gameplayGroup;
-    static float minX, maxX, minZ, maxZ;   // area the level covers, used to size the lake
+    static Transform root, sharedGroup, easyGroup, mainGroup, hardGroup, wallGroup, decorGroup, floorGroup, gameplayGroup;
+    static float minX, maxX, minZ, maxZ;   // area the level covers, used to size the valley floor
     static readonly Dictionary<string, GameObject> models = new Dictionary<string, GameObject>();
     static readonly Dictionary<string, Bounds> modelBounds = new Dictionary<string, Bounds>();
     static readonly List<string> missing = new List<string>();
     static Material iceMat, portalMat;
-    static System.Random rng;
     static string music;   // music track for the level being built (null = the Ice world's track)
     static AbilityType[] loadout = { AbilityType.Sprint };   // what the levels being built hand out (LevelLoadout); null = none
 
@@ -67,9 +69,9 @@ public static partial class IceLevelBuilder
 
         loadout = new[] { AbilityType.Sprint };   // Ice world: Sprint (found at the end of the Practice level)
         var built = new List<string>();
-        rng = new System.Random(1); built.Add(BuildIce1());
-        rng = new System.Random(2); built.Add(BuildIce2());
-        rng = new System.Random(3); built.Add(BuildIce3());
+        built.Add(BuildIce1());
+        built.Add(BuildIce2());
+        built.Add(BuildIce3());
         AddToBuildSettings(built);
 
         if (missing.Count > 0)
@@ -92,6 +94,7 @@ public static partial class IceLevelBuilder
         models.Clear(); modelBounds.Clear(); missing.Clear();
         iceMat = MakeMaterial(MaterialFolder + "/IceSurface.mat", new Color(0.92f, 0.97f, 1f), 0.85f, 0f, null);   // flat colour, no texture
         portalMat = MakeMaterial(MaterialFolder + "/IcePortal.mat", new Color(0.45f, 0.8f, 1f), 0.5f, 2.4f, null);   // solid glow
+        EarthBody.Prepare();   // solid cliff bodies + joints between platforms
         return true;
     }
 
@@ -100,6 +103,7 @@ public static partial class IceLevelBuilder
     static void BeginScene(string title, string skyPath, Color fog)
     {
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        EarthBody.ResetTops();
 
         var cam = GameObject.Find("Main Camera");          // the player prefab brings its own camera
         if (cam != null) Object.DestroyImmediate(cam);
@@ -135,7 +139,7 @@ public static partial class IceLevelBuilder
         hardGroup = Group("Fast Route (hard, quick)");
         wallGroup = Group("Snowbanks");
         decorGroup = Group("Decoration");
-        lakeGroup = Group("Frozen Lake");
+        floorGroup = Group("Valley Floor");
         gameplayGroup = Group("Gameplay");
 
         minX = minZ = float.MaxValue;
@@ -144,9 +148,10 @@ public static partial class IceLevelBuilder
 
     static string EndScene(string sceneName, string folder = SceneFolder)
     {
-        FrozenLake();
+        EarthBody.PlaceTops(groundLayer, Overlap);   // platform tops and cliff bodies, joined where they touch
+        ValleyFloor();
         if (loadout != null) Loadout(loadout);   // null = no LevelLoadout (Practice): you play with what you've unlocked
-        LevelPolish.Apply(LevelPolish.World.Ice, root, LakeTop, music);   // post-processing, snow, backdrop, props, music, footsteps
+        LevelPolish.Apply(LevelPolish.World.Ice, root, FloorTop, music);   // post-processing, snow, backdrop, props, music, footsteps
         string path = folder + "/" + sceneName + ".unity";
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
         return path;
@@ -170,7 +175,7 @@ public static partial class IceLevelBuilder
         }
     }
 
-    // Remembers how far the level reaches, so the lake can be made big enough
+    // Remembers how far the level reaches, so the valley floor can be made big enough
     static void Grow(float x, float z, float w, float d)
     {
         minX = Mathf.Min(minX, x - w / 2f); maxX = Mathf.Max(maxX, x + w / 2f);
@@ -181,14 +186,14 @@ public static partial class IceLevelBuilder
     // Every piece's pivot is the middle of its walking surface, so "top" is where your feet go.
     // x / z are the centre of the piece, w is its width (along x), d is its depth (along z).
 
-    // Snowy cliff with a flat top, rising straight out of the frozen lake. The main building block.
+    // Snowy cliff with a flat top, rising straight out of the valley floor. The main building block.
     static void Mesa(string name, float x, float z, float w, float d, float top, G g)
     {
         var p = Piece(name, x, z, top, GroupFor(g));
-        float h = top - LakeTop + 0.5f;                 // reaches just under the lake surface
+        float h = top - FloorTop + 0.5f;                 // reaches just under the valley floor
         AddBox(p.gameObject, w, h, d);                  // solid all the way down: a short jump hits the cliff face
-        Seamless(p, "block-snow-large", w, d, -1f, 1f, MaxTile, null);
-        StraightBody(p, "block-snow-large-tall", w - 0.15f, d - 0.15f, -1f, h - 1f, 6f, BodyTile, null);
+        EarthBody.AddTop(p, "block-snow-large", x, z, w, d, top);           // both placed at the end of the scene,
+        EarthBody.AddBody(p, x, z, w, d, top - EarthBody.UnderLip, top - h);          // joined to the pieces they touch
         Grow(x, z, w, d);
     }
 
@@ -216,10 +221,10 @@ public static partial class IceLevelBuilder
     {
         var p = Piece(name, x, z, top, wallGroup);
         p.gameObject.layer = 0;
-        float h = top - LakeTop + 0.5f;
+        float h = top - FloorTop + 0.5f;
         AddBox(p.gameObject, w, h, d);
-        Seamless(p, "block-snow-large", w, d, -1f, 1f, MaxTile, null);
-        StraightBody(p, "block-snow-large-tall", w - 0.15f, d - 0.15f, -1f, h - 1f, 6f, BodyTile, null);
+        EarthBody.AddTop(p, "block-snow-large", x, z, w, d, top);
+        EarthBody.AddBody(p, x, z, w, d, top - EarthBody.UnderLip, top - h);
         Grow(x, z, w, d);
     }
 
@@ -228,33 +233,30 @@ public static partial class IceLevelBuilder
     {
         var p = Piece(name, x, z, top, GroupFor(g));
         AddBox(p.gameObject, w, 0.5f, d);
-        Seamless(p, "block-snow-low-large", w, d, -0.5f, 0.5f, MaxTile, null);
+        Seamless(p, "block-snow-low-large", w, d, -0.5f, 0.5f);
     }
 
-    // Hexagon snow pillar rising from the lake. diam = width across its flat sides (corner to corner is 1.15 x diam).
+    // Hexagon snow pillar rising from the valley floor. diam = width across its flat sides (corner to corner is 1.15 x diam).
     // Used for the fast routes' stepping stones.
     static void Pillar(string name, float x, float z, float diam, float top, G g)
     {
         var p = Piece(name, x, z, top, GroupFor(g));
-        float h = top - LakeTop + 0.5f;
+        float h = top - FloorTop + 0.5f;
         Bounds b = ModelBounds("block-snow-hexagon");
         HexCollider(p, b, diam, h);                     // shaped like the hexagon you see
         float s = b.size.x > 0 ? diam / Mathf.Min(b.size.x, b.size.z) : 1f;
         Spawn("block-snow-hexagon", p, new Vector3(0, -1f, 0), new Vector3(b.size.x * s, 1f, b.size.z * s), 0f);
 
-        // body: stacked hexagons, each one tucked into the one above so no snow rings show
+        // body: one solid hexagon column tucked up into the cap (stacked Kenney hexagons showed a snow ring at every layer)
         float body = h - 1f;
-        int ny = Mathf.Max(1, Mathf.CeilToInt(body / 4f));
-        float th = body / ny;
-        for (int i = 0; i < ny; i++)
-            Spawn("block-snow-hexagon", p, new Vector3(0, -1f - th * (i + 1), 0),
-                  new Vector3(b.size.x * s * 0.9f, th + Tuck, b.size.z * s * 0.9f), 0f);
+        if (body > 0.05f)
+            EarthBody.Hex(p, new Vector3(0, -1f - body / 2f + Tuck / 2f, 0), diam * 0.9f, body + Tuck, groundLayer);
         Grow(x, z, diam, diam);
     }
 
     // Thin ice: cracks a moment after you touch it and comes back a few seconds later.
     // Put it across a crevasse as a bridge you have to sprint over, or set icicle = true to stand it
-    // on a thin ice spike coming up from the lake (the spike is only for looks and has no collider).
+    // on a thin column coming up from the valley floor (the spike is only for looks and has no collider).
     static void ThinIce(string name, float x, float z, float w, float d, float top, bool icicle, G g)
     {
         var p = Piece(name, x, z, top, GroupFor(g));
@@ -275,7 +277,7 @@ public static partial class IceLevelBuilder
             var spike = new GameObject(name + " Spike").transform;
             spike.SetParent(GroupFor(g), false);
             spike.position = new Vector3(x, top - 0.6f, z);
-            StraightBody(spike, "block-snow-narrow", 0.7f, 0.7f, 0f, top - 0.6f - LakeTop + 0.5f, 4f, MaxTile, null);
+            StraightBody(spike, 0.7f, 0.7f, 0f, top - 0.6f - FloorTop + 0.5f);
         }
         Grow(x, z, w, d);
     }
@@ -301,7 +303,7 @@ public static partial class IceLevelBuilder
         Grow(x, z, w, d);
     }
 
-    // Flat walkway between two points, with rope railings and support posts down to the lake.
+    // Flat walkway between two points, with rope railings and support posts down to the valley floor.
     // The two points must line up along x or along z. Used to join the platforms of the safe routes.
     static void Bridge(string name, float x1, float z1, float x2, float z2, float top, float width, G g)
     {
@@ -316,7 +318,7 @@ public static partial class IceLevelBuilder
         // and sits 2 cm lower so the two snow surfaces don't flicker where they overlap.
         float vw = alongZ ? w : w + 0.6f;
         float vd = alongZ ? d + 0.6f : d;
-        Seamless(p, "block-snow-low-large", vw, vd, -0.62f, 0.6f, MaxTile, null);
+        Seamless(p, "block-snow-low-large", vw, vd, -0.62f, 0.6f);
 
         // rope railings along both sides
         for (int side = -1; side <= 1; side += 2)
@@ -352,7 +354,7 @@ public static partial class IceLevelBuilder
             p.gameObject.AddComponent<IceSurface>();
         }
         else
-            Seamless(p, "block-snow-low-large", width, slopeLength + 0.6f, -0.62f, 0.6f, MaxTile, null);
+            Seamless(p, "block-snow-low-large", width, slopeLength + 0.6f, -0.62f, 0.6f);
 
         if (walls)
         {
@@ -364,7 +366,7 @@ public static partial class IceLevelBuilder
                 wall.gameObject.layer = 0;   // blocks you, but you can't jump off it (not Ground)
                 wall.gameObject.isStatic = true;
                 AddBox(wall.gameObject, 1f, 1.8f, slopeLength);
-                Seamless(wall, "block-snow-large", 1f, slopeLength + 0.6f, -1.8f, 1.8f, MaxTile, null);
+                Seamless(wall, "block-snow-large", 1f, slopeLength + 0.6f, -1.8f, 1.8f);
             }
         }
 
@@ -402,14 +404,14 @@ public static partial class IceLevelBuilder
         }
     }
 
-    // Snow column from topY down into the lake, holding up a bridge or ramp (looks only, no collider)
+    // Column from topY down to the valley floor, holding up a bridge or ramp (looks only, no collider)
     static void Post(Transform parent, float x, float z, float topY, float width)
     {
         var post = new GameObject("Support").transform;
         post.SetParent(parent, false);
         post.position = new Vector3(x, topY, z);
         post.gameObject.isStatic = true;
-        StraightBody(post, "block-snow-large-tall", width, width, 0f, topY - LakeTop + 0.5f, 4f, MaxTile, null);
+        StraightBody(post, width, width, 0f, topY - FloorTop + 0.5f);
     }
 
     static Transform Piece(string name, float x, float z, float top, Transform parent)
@@ -450,44 +452,21 @@ public static partial class IceLevelBuilder
         }
     }
 
-    // ------------------------------------------------------------------ seamless tiling
+    // ------------------------------------------------------------------ seamless surfaces
 
-    // Covers a w x d area with overlapping tiles so the surface reads as one piece.
-    // bottom = local y of the tiles' bottom, height = tile height, maxTile = biggest tile allowed.
-    // mat = optional material override (e.g. ice).
-    static void Seamless(Transform p, string model, float w, float d, float bottom, float height, float maxTile, Material mat)
+    // Covers a w x d area with ONE Kenney block, so the surface has no seams. Its rounded edges keep their real
+    // size however big it is (EarthBody.KenneyBlock). bottom = local y of its bottom, height = how thick it is.
+    static void Seamless(Transform p, string model, float w, float d, float bottom, float height)
     {
-        TileAxis(w, maxTile, out int nx, out float tw, out float px);
-        TileAxis(d, maxTile, out int nz, out float td, out float pz);
-        for (int ix = 0; ix < nx; ix++)
-            for (int iz = 0; iz < nz; iz++)
-            {
-                float cx = -w / 2f + tw / 2f + px * ix;
-                float cz = -d / 2f + td / 2f + pz * iz;
-                var tile = Spawn(model, p, new Vector3(cx, bottom, cz), new Vector3(tw, height, td), 0f);
-                if (tile != null && mat != null) SetMaterial(tile, mat);
-            }
+        EarthBody.KenneyBlock(model, p, new Vector3(0, bottom, 0), new Vector3(w, height, d), groundLayer);
     }
 
-    // Splits a length into equal tiles no bigger than maxTile that overlap by at least Overlap
-    static void TileAxis(float length, float maxTile, out int n, out float size, out float pitch)
-    {
-        if (length <= maxTile) { n = 1; size = length; pitch = 0f; return; }
-        size = maxTile;
-        n = Mathf.CeilToInt((length - size) / (size - Overlap) - 0.001f) + 1;
-        pitch = (length - size) / (n - 1);
-    }
-
-    // Straight body going `depth` metres down from local height y, built in layers no taller than
-    // layerHeight, each tucked into the layer above so the seams don't show
-    static void StraightBody(Transform p, string model, float w, float d, float y, float depth,
-                             float layerHeight, float maxTile, Material mat)
+    // Straight body going `depth` metres down from local height y, as one solid piece (EarthBody) whose top
+    // reaches Tuck up into whatever sits on it. Stacked Kenney blocks showed a snow band and a line at every block.
+    static void StraightBody(Transform p, float w, float d, float y, float depth)
     {
         if (depth <= 0.05f) return;
-        int ny = Mathf.Max(1, Mathf.CeilToInt(depth / layerHeight));
-        float th = depth / ny;
-        for (int i = 0; i < ny; i++)
-            Seamless(p, model, w, d, y - th * (i + 1), th + Tuck, maxTile, mat);
+        EarthBody.Box(p, new Vector3(0, y - depth / 2f + Tuck / 2f, 0), new Vector3(w, depth + Tuck, d), groundLayer, false);
     }
 
     // Flat sheet of ice made of tiles that butt edge to edge. They don't overlap like the
@@ -563,31 +542,17 @@ public static partial class IceLevelBuilder
         tmp.rectTransform.sizeDelta = new Vector2(2f, 1.1f);
     }
 
-    // Frozen lake under the whole level, a ring of snowy trees around its shore, and the death plane
-    static void FrozenLake()
+    // Snowy valley floor under the whole level, and the death plane.
+    // The crevasses between the cliffs are filled with pine forest by LevelPolish.
+    static void ValleyFloor()
     {
-        const float pad = 45f;   // lake reaches this far past the outermost platform
+        const float pad = 200f;   // the floor reaches this far past the outermost platform, so its edge is lost in the fog
         float x0 = minX - pad, x1 = maxX + pad, z0 = minZ - pad, z1 = maxZ + pad;
         float w = x1 - x0, d = z1 - z0;
-        var center = new Vector3((x0 + x1) / 2f, LakeTop, (z0 + z1) / 2f);
-        var lake = new GameObject("Lake Ice").transform;
-        lake.SetParent(lakeGroup, false);
-        lake.position = center;
-        IceTiles(lake, w, d, -0.5f, 0.5f, 16f, true);
-
-        // a ring of snowy shore with trees, well away from the routes
-        string[] trees = { "tree-pine-snow", "tree-snow", "tree-pine-snow-small" };
-        for (int i = 0; i < 70; i++)
-        {
-            float t = (float)rng.NextDouble();
-            int side = rng.Next(4);
-            float px = side < 2 ? Mathf.Lerp(x0, x1, t) : (side == 2 ? x0 + 6 : x1 - 6);
-            float pz = side >= 2 ? Mathf.Lerp(z0, z1, t) : (side == 0 ? z0 + 6 : z1 - 6);
-            px += (float)(rng.NextDouble() - 0.5) * 10f;
-            pz += (float)(rng.NextDouble() - 0.5) * 10f;
-            SpawnUniform(trees[rng.Next(trees.Length)], lakeGroup, new Vector3(px, LakeTop, pz),
-                         4f + (float)rng.NextDouble() * 4f, rng.Next(4) * 90f);
-        }
+        var center = new Vector3((x0 + x1) / 2f, FloorTop, (z0 + z1) / 2f);
+        var floor = Spawn("block-snow-low-large", floorGroup, center - new Vector3(0, 1f, 0), new Vector3(w, 1f, d), 0f);
+        // shaded snow, a little darker and bluer than the platforms, so a platform's edge shows against the floor below
+        if (floor != null) foreach (var r in floor.GetComponentsInChildren<Renderer>()) r.sharedMaterial = ValleySnow(r.sharedMaterial);
 
         // falling into a crevasse ends here: the team's DeathPlane respawns you at the last checkpoint
         var plane = new GameObject("DeathPlane");
@@ -595,8 +560,26 @@ public static partial class IceLevelBuilder
         plane.transform.position = new Vector3(center.x, DeathY, center.z);
         var box = plane.AddComponent<BoxCollider>();
         box.isTrigger = true;
-        box.size = new Vector3(w + 60f, 2f, d + 60f);
+        // as big as it always was: the level plus 45 m (the floor's extra width is only for looks)
+        const float planePad = 45f;
+        box.size = new Vector3(maxX - minX + 2f * planePad + 60f, 2f, maxZ - minZ + 2f * planePad + 60f);
         plane.AddComponent<DeathPlane>();
+    }
+
+    // A copy of the Kenney material tinted a shaded blue (saved once in Assets/Settings/Polish)
+    static Material ValleySnow(Material source)
+    {
+        const string path = "Assets/Settings/Polish/ValleySnow.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(source);
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.CopyPropertiesFromMaterial(source);
+        mat.SetColor("_BaseColor", new Color(0.72f, 0.79f, 0.92f));
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     // ------------------------------------------------------------------ gameplay objects
@@ -833,16 +816,6 @@ public static partial class IceLevelBuilder
         Bounds b = rs[0].bounds;
         for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
         go.transform.position += new Vector3(0, top - b.min.y, 0);
-    }
-
-    static void SetMaterial(GameObject go, Material mat)
-    {
-        foreach (var r in go.GetComponentsInChildren<Renderer>())
-        {
-            var mats = new Material[r.sharedMaterials.Length];
-            for (int i = 0; i < mats.Length; i++) mats[i] = mat;
-            r.sharedMaterials = mats;
-        }
     }
 
     static void SetLayer(GameObject go, int layer)

@@ -1,3 +1,5 @@
+// Reese Sprenger
+// 12/3/2026
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
@@ -15,6 +17,9 @@ using UnityEngine.Rendering.Universal;
 ///   - Weather that follows the player: snow (Ice), pollen, drifting leaves and fireflies (Forest), dust (Cliffs).
 ///   - A backdrop all round the level: snowy peaks, green hills under blue mountains, or desert mesas, standing on
 ///     a ground plane that reaches the horizon, with the fog pushed back so they fade into the distance.
+///   - The gaps under the level filled with a dense sea of treetops, so you hardly see the ground below: a forest
+///     canopy (Forest), snowy pines (Ice), or pines among sandstone spires and boulders (Cliffs). All of it stays
+///     under the death plane.
 ///   - Small Kenney props (grass, flowers, mushrooms, rocks) scattered along the edges of the bigger platforms.
 ///     They have no colliders, so you walk through them.
 ///   - Music for each world (from the NotJam music pack in Assets/Audio, on the Music volume slider) and
@@ -55,6 +60,7 @@ public static class LevelPolish
         Bounds level = LevelBounds(levelRoot);
         PostProcessing(world, polish);
         Backdrop(world, polish, level, groundY);
+        FillBelow(world, levelRoot, polish, level, groundY);
         Scatter(world, levelRoot, polish);
         Weather(world);
         Audio(world, polish, music);
@@ -253,6 +259,161 @@ public static class LevelPolish
         r.sharedMaterial = mat;
         r.shadowCastingMode = ShadowCastingMode.Off;   // too far away to need shadows
         go.isStatic = true;
+    }
+
+    // ------------------------------------------------------------------ filling the space under the level
+
+    /// Fills the floor under the level (and a margin round it) so looking down shows a sea of treetops, like the main
+    /// menu, instead of bare ground: a forest canopy (Forest), snowy pines (Ice), or pines among sandstone spires and
+    /// boulders (Cliffs). Two layers: big trees (up to about 20 m) on a close grid, then smaller trees and rocks in the
+    /// gaps between them. Everything stays at least 1.5 m under the death plane and 4 m under any platform within
+    /// 10 m, so nothing looks like somewhere you could land, and it keeps clear of every cliff that reaches down this
+    /// far and of anything already standing on the floor. No colliders: falling is still caught by the death plane.
+    static void FillBelow(World world, Transform levelRoot, Transform parent, Bounds level, float groundY)
+    {
+        // The level's death plane is the big one under everything (spike beds and kill zones use DeathPlane too)
+        DeathPlane death = null;
+        float biggest = 0f;
+        foreach (var dp in Object.FindObjectsByType<DeathPlane>(FindObjectsSortMode.None))
+        {
+            var box = dp.GetComponent<BoxCollider>();
+            float area = box != null ? box.bounds.size.x * box.bounds.size.z : 0f;
+            if (area > biggest) { biggest = area; death = dp; }
+        }
+        if (death == null) return;
+        float maxTop = death.transform.position.y - 1.5f;   // nothing reaches higher than this
+        if (maxTop - groundY < 3f) return;
+
+        var fillRng = new System.Random(levelRoot.name.GetHashCode() ^ 0x5eed);   // own stream: the props keep theirs
+        var group = new GameObject("Forest Below").transform;
+        group.SetParent(parent, false);
+        group.gameObject.isStatic = true;
+
+        // Every solid thing in the level: keep out of the footprints of those that reach down into the fill,
+        // and keep the fill well under the platforms near it
+        var solids = new List<Bounds>();
+        foreach (var c in levelRoot.GetComponentsInChildren<Collider>())
+            if (!c.isTrigger && c.bounds.size.x < 400f) solids.Add(c.bounds);
+
+        // x, z, radius of everything on the floor so far. Starts with what the builders already stood there (the
+        // Forest's big floor trees, the canyon's boulders, Ice_3's columns), so the fill grows round them.
+        var placedAt = new List<Vector3>();
+        foreach (var r in levelRoot.GetComponentsInChildren<Renderer>())
+        {
+            if (r.transform.IsChildOf(parent) || r.GetComponentInParent<Collider>() != null) continue;   // polish, or a solid (above)
+            Bounds b = r.bounds;
+            if (b.min.y > groundY + 2f || b.max.y < groundY + 0.3f || b.size.x > 60f || b.size.z > 60f) continue;   // the floor itself is flat or huge
+            placedAt.Add(new Vector3(b.center.x, b.center.z, Mathf.Max(b.extents.x, b.extents.z) * 0.8f));
+        }
+
+        const float margin = 60f;   // past the level's edge (the Forest and Cliffs floors are this much bigger)
+        const float denseFor = 20f; // full density this far past the edge, then thinning out to nothing at `margin`
+        float tallest = world == World.Cliffs ? 18f : 20f;   // the menu's canopy is 12-21 m
+        var rock = AssetDatabase.LoadAssetAtPath<Material>("Assets/Textures/Materials/CliffRock.mat");
+        int placed = 0;
+
+        // pass 0: the canopy, big trees on a close grid. pass 1: smaller trees and rocks filling the gaps left in it.
+        for (int pass = 0; pass < 2; pass++)
+        {
+            bool under = pass == 1;
+            float spacing = (world == World.Forest ? 5.5f : world == World.Ice ? 6f : 6.2f) * (under ? 0.6f : 1f);
+            float x0 = level.min.x - margin, x1 = level.max.x + margin, z0 = level.min.z - margin, z1 = level.max.z + margin;
+
+            for (float x = x0; x <= x1; x += spacing)
+                for (float z = z0; z <= z1; z += spacing)
+                {
+                    float px = x + ((float)fillRng.NextDouble() - 0.5f) * spacing;
+                    float pz = z + ((float)fillRng.NextDouble() - 0.5f) * spacing;
+
+                    // dense right up to the level's edge, then thinning out over the margin so the edge isn't a hard line
+                    float outsideM = Mathf.Max(level.min.x - px, px - level.max.x, level.min.z - pz, pz - level.max.z, 0f);
+                    float outside = Mathf.Clamp01((outsideM - denseFor) / (margin - denseFor));
+                    if (fillRng.NextDouble() < outside * outside) continue;
+
+                    // what to put here
+                    double pick = fillRng.NextDouble();
+                    string kind;
+                    if (!under)
+                        kind = world == World.Forest ? (pick < 0.55 ? "tree" : "tree-pine")
+                             : world == World.Ice ? (pick < 0.65 ? "tree-pine-snow" : "tree-snow")
+                             : pick < 0.15 && rock != null ? "spire" : pick < 0.4 ? "rocks" : "tree-pine";
+                    else
+                        kind = world == World.Forest ? (pick < 0.5 ? "tree-pine-small" : pick < 0.8 ? "tree" : "tree-pine")
+                             : world == World.Ice ? (pick < 0.6 ? "tree-pine-snow-small" : "tree-pine-snow")
+                             : pick < 0.55 ? "rocks" : "tree-pine-small";
+                    float keepAway = kind == "spire" ? 6f : 2f;   // spires stay well clear of the route's pillars
+                    float spireW = 4f + (float)fillRng.NextDouble() * 3f;
+
+                    // how high it may reach: under the death plane, and 4 m under any platform within 10 m
+                    float cap = maxTop;
+                    bool clear = true;
+                    foreach (var b in solids)
+                    {
+                        float dx = Mathf.Max(b.min.x - px, px - b.max.x, 0f), dz = Mathf.Max(b.min.z - pz, pz - b.max.z, 0f);
+                        float dist = Mathf.Sqrt(dx * dx + dz * dz);
+                        if (b.min.y < maxTop && dist < keepAway) { clear = false; break; }   // a cliff reaching down here
+                        if (dist < 10f) cap = Mathf.Min(cap, b.max.y - 4f);
+                    }
+                    float room = cap - groundY;
+                    if (!clear || room < 2.5f) continue;
+
+                    // size: the canopy up to `tallest`, the layer under it about half that
+                    float r01 = (float)fillRng.NextDouble();
+                    float h = kind == "rocks" ? Mathf.Min(room, under ? 2f + r01 * 2.5f : 3f + r01 * 3.5f)
+                            : kind == "spire" ? room * Mathf.Lerp(0.35f, 0.6f, r01)
+                            : Mathf.Min(room, under ? tallest * 0.5f : tallest) * Mathf.Lerp(under ? 0.6f : 0.65f, 1f, r01);
+                    float radius = kind == "spire" ? spireW * 0.66f : kind == "rocks" ? h * 0.8f : h * 0.28f;
+                    if (outsideM + radius > margin) continue;   // would hang over the edge of the floor (it reaches `margin` past the level)
+
+                    // crowns may overlap a little (that's what closes the canopy), but nothing stands inside another
+                    float overlap = under ? 0.7f : 0.55f;
+                    bool overlaps = false;
+                    foreach (var o in placedAt)
+                        if ((new Vector2(o.x - px, o.y - pz)).magnitude < (o.z + radius) * overlap) { overlaps = true; break; }
+                    if (overlaps) continue;
+
+                    var at = new Vector3(px, groundY, pz);
+                    float yaw = (float)fillRng.NextDouble() * 360f;
+                    if (kind == "spire") Spire(group, at, h, spireW, yaw, rock, fillRng);
+                    else Tree(kind, group, at, h, yaw);
+                    placedAt.Add(new Vector3(px, pz, radius));
+                    placed++;
+                }
+        }
+        Debug.Log("LevelPolish: " + placed + " trees / rocks under " + levelRoot.name);
+    }
+
+    // A Kenney tree scaled to `height` metres tall
+    static void Tree(string model, Transform parent, Vector3 at, float height, float yaw)
+    {
+        var asset = Model(model);
+        if (asset == null) return;
+        float natural = 0f;
+        foreach (var r in asset.GetComponentsInChildren<MeshFilter>()) natural = Mathf.Max(natural, r.sharedMesh.bounds.size.y);
+        if (natural <= 0f) return;
+        Prop(model, parent, at, height / natural, yaw);
+    }
+
+    // Sandstone spire for the canyon floor: three blocks, each narrower and turned a little from the one below,
+    // so it tapers to a point instead of reading as a box
+    static void Spire(Transform parent, Vector3 at, float height, float w, float yaw, Material mat, System.Random r)
+    {
+        var holder = new GameObject("Spire").transform;
+        holder.SetParent(parent, false);
+        holder.position = at;
+        holder.rotation = Quaternion.Euler(0, yaw, 0);
+        float[] widths = { 1f, 0.65f, 0.35f }, heights = { 0.5f, 0.32f, 0.18f };
+        float y = 0f;
+        for (int i = 0; i < 3; i++)
+        {
+            float h = height * heights[i];
+            var seg = new GameObject("Segment").transform;
+            seg.SetParent(holder, false);
+            seg.localRotation = Quaternion.Euler(0, (float)r.NextDouble() * 40f - 20f, 0);
+            Block(seg, new Vector3(0, y + h / 2f, 0), new Vector3(w * widths[i], h, w * widths[i] * 0.85f), mat);
+            y += h * 0.92f;   // each one sinks a little into the one below
+        }
+        foreach (var t in holder.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
     }
 
     // ------------------------------------------------------------------ scattered props
@@ -487,8 +648,12 @@ public static class LevelPolish
     const string CheckpointSound = SoundFolder + "impactBell_heavy_000.ogg";
     const string ShrineSound = JingleFolder + "Steel jingles/jingles_STEEL00.ogg";
     const string PortalSound = JingleFolder + "Pizzicato jingles/jingles_PIZZI00.ogg";
+    const string VictorySound = JingleFolder + "Sax jingles/jingles_SAX07.ogg";   // fanfare when the last level is won
+    // then loops under the victory screen (with its credits). Not VictoryLap: that's already Cliffs_3's level music.
+    const string VictoryMusic = "Assets/Audio/NotJamMusicPack/Standalone/KleptoLindaCredits.wav";
 
-    /// Gives the level's checkpoints, crumbling / thin-ice platforms, shrines and portal their sound effects.
+    /// Gives the level's checkpoints, crumbling / thin-ice platforms, shrines and portal their sound effects
+    /// (and the portal its victory fanfare and music, which only the last level uses).
     static void EventSounds(World world)
     {
         string crack = SoundFolder + (world == World.Ice ? "impactGlass_light_002.ogg"
@@ -497,6 +662,8 @@ public static class LevelPolish
         SetClips<DisappearingPlatform>("crackSound", crack);
         SetClips<AbilityShrine>("unlockSound", ShrineSound);
         SetClips<Portal>("enterSound", PortalSound);
+        SetClips<Portal>("victorySound", VictorySound);   // only used by the last level's portal
+        SetClips<Portal>("victoryMusic", VictoryMusic);
     }
 
     static void SetClips<T>(string field, string path) where T : Component

@@ -1,3 +1,5 @@
+// Fletcher Johnson, Reese Sprenger
+// 11/19/2026
 #if UNITY_EDITOR
 using UnityEngine;
 
@@ -26,7 +28,7 @@ using UnityEngine;
 //   Ice_1  FROZEN FJORD: a climb north. Easy switchbacks up the east side, hard zig-zags over pillars and thin ice
 //          up the middle, the secret runs straight north behind the Fjord Ridge (slot behind the spawn's left wall).
 //   Ice_2  GLACIER PASS: a DESCENT from a 20 m summit to a lakeside camp. Easy goes down the west side, hard drops
-//          over the lake to the north, the secret plunges down a sealed ice canyon (slot in the summit rim).
+//          over the valley to the north, the secret plunges down a sealed ice canyon (slot in the summit rim).
 //   Ice_3  FROZEN CITADEL: a switchback climb to a 22 m citadel. Easy zigzags up the east side in six legs, hard
 //          zig-zags up the west side between three watchtowers, the secret climbs a canyon in the middle (a hidden
 //          step over the spawn's north wall). The Double Jump shrine waits at the goal.
@@ -284,7 +286,7 @@ public static partial class IceLevelBuilder
     //
     //   EASY   (signed, west)  icy chute -> ramp -> sprint leap (8.5 m, -3, 66%) -> rope bridge -> 2-gate ice
     //          slalom -> long ramp -> camp.  Small jumps, lots of running.                    ~12.9 s
-    //   HARD   (signed, north) six drop-jumps over the lake: two pillars, thin ice, a perch (9 m, 78%),
+    //   HARD   (signed, north) six drop-jumps over the valley: two pillars, thin ice, a perch (9 m, 78%),
     //          thin ice, then ONE long drop (NP1) into the camp.                              ~8.1 s (~37% faster)
     //   SECRET (unsigned, east) a slot in the summit rim -> hidden alcove -> canyon shelf -> three huge
     //          drops (81 / 84 / 83%) down a sealed ice canyon straight into the portal.      ~6.0 s (~26% faster)
@@ -343,7 +345,7 @@ public static partial class IceLevelBuilder
         // the valley leg (every chute, E2 and E3 line to E5-E7 crosses it; 3.4 m above the summit).
         Wall("South Ridge", -6f, -13f, 30f, 2f, 23.4f);                                          // x[-21,9] z[-14,-12]
 
-        // ================= HARD: north round the summit. Six drop-jumps onto small targets over the lake, then one
+        // ================= HARD: north round the summit. Six drop-jumps onto small targets over the valley, then one
         // long efficient drop into the camp. No climbs: every second of hard is a jump that has to be right.
         Pillar("H1 Pillar", 1f, 17.5f, 3f, 18.5f, G.Hard);                                       // gap 8, DOWN 1.5 = 70% (walk 6.7 + 0.5 = 7.2: SPRINT) off the open north edge
         Pillar("H2 Pillar", 9f, 25f, 3f, 17f, G.Hard);                                           // gap 8.0 pillar to pillar, DOWN 1.5 = 69%
@@ -428,7 +430,7 @@ public static partial class IceLevelBuilder
     }
 
     // ======================================================================================
-    // Ice_3 - Frozen Citadel (blue sunset). The hardest Ice level: a switchback climb 22 m up from the frozen lake
+    // Ice_3 - Frozen Citadel (blue sunset). The hardest Ice level: a switchback climb 22 m up from the valley floor
     // to a walled citadel with a keep. Abilities: Sprint only (the LevelLoadout); no shrine at the spawn any more.
     // At the goal you pass the Double Jump shrine (the ability for the Forest) on the way to the portal to Forest_1.
     // Look and sound: the sun sits low in the north where the Epic_BlueSunset sky glows (warm light, cool shadows),
@@ -483,7 +485,7 @@ public static partial class IceLevelBuilder
             Wall("Start Wall N", 0f, 7.4f, 15f, 1f, 2.4f);   // 2.4 m: too high to jump from the floor (apex 1.6)
             Ledge("Secret Step", -5f, 5.9f, 2f, 2f, 1.2f, G.Hard);   // hidden step (x -6..-4, z 4.9..6.9): up 1.2, then up 1.2 onto the wall top
             Tree("tree-pine-snow", -5.5f, 3.3f, 0f, 3.2f, 0f);   // hides the step from the spawn (come at it from the east, along the wall)
-            Ice3_Column("Secret Step Support", "block-snow-large-tall", -5f, 5.9f, 0.7f, 1.2f);   // the step no longer floats
+            Ice3_Column("Secret Step Support", -5f, 5.9f, 0.7f, 1.2f);   // the step no longer floats
 
             // ================= EASY (blue): six legs back and forth up the east side. Hardest jumps 6.6 m flat = 69%
             // (EA12->EA13 and EA29->EA30, the Sprint gates: a walking jump only reaches 5.6 m + the 0.5 m edge catch).
@@ -683,20 +685,20 @@ public static partial class IceLevelBuilder
             Prop("flag", -42.4f, 16.4f, 6.6f, 2f, 0f);   // watchtower 1, north-west corner
             Prop("flag", -11.6f, 48.4f, 13.8f, 2f, 0f);   // watchtower 2, north-east corner
             Prop("flag", -41.4f, 85.4f, 18.8f, 2f, 0f);   // watchtower 3, north-west corner
-            Ice3_Column("HB10 Blink Ice Icicle", "block-snow-narrow", -32f, 61f, 14.3f - 0.6f, 0.7f);
-            Ice3_Column("HB14 Blink Ice Icicle", "block-snow-narrow", -20.5f, 97.5f, 19.3f - 0.6f, 0.7f);
-            Ice3_Column("Secret05 Icicle", "block-snow-narrow", 0f, 61.7f, 11.3f - 0.6f, 0.7f);
-            Ice3_Column("HB8 Climb1 Support", "block-snow-large-tall", -15.5f, 40.5f, 9.6f - 0.5f, 1.2f);
-            // Boulders at the feet of the canyon ridges and the citadel, on the frozen lake (seen when you look down)
-            Prop("rocks", 8f, 16f, LakeTop, 3.5f, 0f);
-            Prop("stones", 7.5f, 47f, LakeTop, 3f, 90f);
-            Prop("rocks", -8f, 28f, LakeTop, 3.5f, 180f);
-            Prop("rocks", -8f, 72f, LakeTop, 3f, 90f);
-            Prop("rocks", -3.2f, 44f, LakeTop, 3f, 0f);   // inside the canyon, under Ramp 2
-            Prop("stones", 3.2f, 70f, LakeTop, 2.6f, 0f);   // inside the canyon, under Ramp 3
-            Prop("rocks", 3f, 95f, LakeTop, 3f, 180f);   // inside the canyon, under Ramp 4
-            Prop("rocks", -17f, 114f, LakeTop, 4f, 0f);   // the citadel's feet
-            Prop("rocks", 17.5f, 122f, LakeTop, 4f, 90f);
+            Ice3_Column("HB10 Blink Ice Icicle", -32f, 61f, 14.3f - 0.6f, 0.7f);
+            Ice3_Column("HB14 Blink Ice Icicle", -20.5f, 97.5f, 19.3f - 0.6f, 0.7f);
+            Ice3_Column("Secret05 Icicle", 0f, 61.7f, 11.3f - 0.6f, 0.7f);
+            Ice3_Column("HB8 Climb1 Support", -15.5f, 40.5f, 9.6f - 0.5f, 1.2f);
+            // Boulders at the feet of the canyon ridges and the citadel, on the valley floor (seen when you look down)
+            Prop("rocks", 8f, 16f, FloorTop, 3.5f, 0f);
+            Prop("stones", 7.5f, 47f, FloorTop, 3f, 90f);
+            Prop("rocks", -8f, 28f, FloorTop, 3.5f, 180f);
+            Prop("rocks", -8f, 72f, FloorTop, 3f, 90f);
+            Prop("rocks", -3.2f, 44f, FloorTop, 3f, 0f);   // inside the canyon, under Ramp 2
+            Prop("stones", 3.2f, 70f, FloorTop, 2.6f, 0f);   // inside the canyon, under Ramp 3
+            Prop("rocks", 3f, 95f, FloorTop, 3f, 180f);   // inside the canyon, under Ramp 4
+            Prop("rocks", -17f, 114f, FloorTop, 4f, 0f);   // the citadel's feet
+            Prop("rocks", 17.5f, 122f, FloorTop, 4f, 90f);
             // The citadel: banners on the gate towers and the keep, snow merlons along the walls, stores in the corners,
             // a low parapet along the open south rim between the secret's spiked lip and the easy gate
             Prop("flag", -4.5f, 124.9f, 28f, 2.5f, 0f);
@@ -749,15 +751,15 @@ public static partial class IceLevelBuilder
         RenderSettings.ambientGroundColor = new Color(0.28f, 0.31f, 0.42f);
     }
 
-    // Collider-free snow column from topY down into the frozen lake (looks only), built like ThinIce's icicle spike:
-    // holds up a blinking slab ("block-snow-narrow", 0.7 m) or a free-standing ledge ("block-snow-large-tall") so
-    // nothing floats. Its top layer reaches 0.35 m above topY, so put topY just under the piece it holds up.
-    static void Ice3_Column(string name, string model, float x, float z, float topY, float width)
+    // Collider-free column from topY down to the valley floor (looks only), built like ThinIce's icicle spike:
+    // holds up a blinking slab (0.7 m wide) or a free-standing ledge (1.2 m) so nothing floats.
+    // Its top reaches 0.35 m above topY, so put topY just under the piece it holds up.
+    static void Ice3_Column(string name, float x, float z, float topY, float width)
     {
         var col = new GameObject(name).transform;
         col.SetParent(GroupFor(G.Hard), false);
         col.position = new Vector3(x, topY, z);
-        StraightBody(col, model, width, width, 0f, topY - LakeTop + 0.5f, 4f, MaxTile, null);
+        StraightBody(col, width, width, 0f, topY - FloorTop + 0.5f);
     }
 
     // Snow merlons (collider-free block-snow props) spaced evenly along a wall top from (x1, z1) to (x2, z2)

@@ -1,3 +1,5 @@
+// Reese Sprenger, Fletcher Johnson
+// 12/3/2026
 #if UNITY_EDITOR
 using UnityEngine;
 
@@ -98,7 +100,7 @@ public static partial class CliffLevelBuilder
         BeginScene("Level_Cliffs_1_TheHeadland", "AllSkyFree/Epic_GloriousPink/Epic_GloriousPink.mat", new Color(0.86f, 0.72f, 0.66f));
 
         // ================= THE CLIFF. The face runs along x = 0 for the whole level, on your left all the way, and stands
-        // on the canyon floor (y -30) so it never floats when you look down.
+        // on the canyon floor so it never floats when you look down.
         Wall("Cliff Face South", -5f, 2f, 10f, 28f, 18f, 48f, G.Shared);       // z -12..16
         Wall("Cliff Face Middle", -5f, 42f, 10f, 52f, 20f, 50f, G.Shared);     // z 16..68, stands 6 m above the headland behind it
         Wall("Cliff Face North", -5f, 82f, 10f, 28f, 18f, 48f, G.Shared);      // z 68..96

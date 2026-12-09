@@ -1,3 +1,5 @@
+// Dylan Meyer
+// 11/19/2026
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
@@ -31,7 +33,7 @@ public static class MainMenuBuilder
     const string CharacterModel = "character-oobi";
 
     const string Title = "HARDCORE\nPARKOUR";
-    const float FloorY = -26f; // same forest floor height as the Forest levels
+    const float FloorY = -26f; // forest floor under the menu islands (the menu has no death plane, so it can sit higher than the levels)
 
     // Menu palette. MainMenu.MakeSettingsTheme repeats these values so the Settings screen matches.
     static readonly Color FogColor = new Color(0.7f, 0.82f, 0.74f);

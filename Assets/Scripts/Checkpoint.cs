@@ -1,4 +1,5 @@
-//Written By Dylan Meyer 11/11/2026
+// Dylan Meyer, Fletcher Johnson
+// 11/2/2026
 using UnityEngine;
 /// <summary>
 /// Put on the root of the flag prefab, next to a trigger collider

@@ -1,3 +1,5 @@
+// Dylan Meyer
+// 11/19/2026
 // Bobbing / spinning for main menu scenery
 using UnityEngine;
 

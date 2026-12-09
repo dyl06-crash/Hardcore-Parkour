@@ -1,3 +1,5 @@
+// Dylan Meyer
+// 10/12/2026
 using UnityEngine;
 
 // Trigger volume that "kills" the player: the big plane under each level and hazards like spikes (the level

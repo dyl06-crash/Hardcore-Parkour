@@ -1,3 +1,5 @@
+// Dylan Meyer, Fletcher Johnson
+// 11/19/2026
 // Hover / select animation for main menu buttons
 using UnityEngine;
 using UnityEngine.EventSystems;

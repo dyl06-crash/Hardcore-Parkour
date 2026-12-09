@@ -1,4 +1,5 @@
-//Written by Dylan Meyer 10/20/2026
+// Dylan Meyer
+// 10/20/2026
 using UnityEngine;
 /// <summary>
 /// Base class for every ability (Sprint, DoubleJump, Dash): do-nothing defaults for each IAbility hook,

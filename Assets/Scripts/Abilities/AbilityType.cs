@@ -1,4 +1,5 @@
-// Written by Dylan Meyer 11/4/2026
+// Dylan Meyer
+// 11/4/2026
 /// <summary>
 /// Every ability the player can unlock. Keep the order of these stable (add new ones at the end):
 /// shrines and LevelLoadouts in your scenes store the number, so reordering would change which ability they give

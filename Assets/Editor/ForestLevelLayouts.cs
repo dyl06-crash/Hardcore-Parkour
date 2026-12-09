@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/2/2026
 #if UNITY_EDITOR
 using UnityEngine;
 
@@ -34,7 +36,7 @@ public static partial class ForestLevelBuilder
     // ======================================================================================
     // Forest_1 - Canopy Trail: THE ELDER TREE.
     // World 2, level 1 (the gentlest Forest level). Loadout: Sprint + Double Jump (EndScene writes it; no shrine).
-    // Clear blue day. Tree-top islands and stumps high over the forest floor (-26), with a giant Elder Tree
+    // Clear blue day. Tree-top islands and stumps high over the forest floor (-38), with a giant Elder Tree
     // (a 20 x 22 m trunk on two root flares, 16 m tall) standing right in front of the spawn. It blocks the
     // view and the straight line north, so the routes fork round it. Three signs at the spawn, all on screen at
     // the start and not hiding each other: a double-jump reminder (10-27 deg right of the view axis),
@@ -619,8 +621,8 @@ public static partial class ForestLevelBuilder
         Prop("rocks", 61.5f, -9.5f, 2.4f, 1.6f, 20f);                  // by the pine, behind the portal
         Prop("stones", 59f, 10.5f, 2.4f, 1.4f, 0f);
 
-        // the forest floor far below. FloorTree tops reach about -11 to -11.5: 5.4 m+ under the lowest easy platform
-        // (-5.6) and a little above the death line (-14). They have no colliders, so a fall passes through them.
+        // the forest floor far below. FloorTree tops reach about -23 to -23.5, well under the death line (-14).
+        // They have no colliders, so a fall passes through them.
         ForestFloor(-85f, 85f, -70f, 40f);
         FloorTree("tree", -55f, -38f, 7f, 0f);
         FloorTree("tree-pine", -25f, -30f, 7.5f, 90f);

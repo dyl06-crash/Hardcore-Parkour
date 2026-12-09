@@ -1,4 +1,6 @@
-// Main menu: Continue / New Game / Settings / Exit
+// Dylan Meyer
+// 11/19/2026
+// Main menu: Continue (Level Select) / New Game / Settings / Exit
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -8,7 +10,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Sits on the main menu Canvas and runs its buttons, New Game confirmation, Settings screen, fades and volumes.
+/// Sits on the main menu Canvas and runs its buttons, Level Select (opened by Continue), New Game confirmation,
+/// Settings screen, fades and volumes.
 /// The scene is made by Tools > Hardcore Parkour > Build Main Menu, which also fills in these references.
 /// </summary>
 public class MainMenu : MonoBehaviour
@@ -41,6 +44,7 @@ public class MainMenu : MonoBehaviour
     bool busy;
     float musicVolume = 1f;
     SettingsMenu settings;
+    LevelSelectMenu levelSelect;
 
     void Awake()
     {
@@ -71,6 +75,11 @@ public class MainMenu : MonoBehaviour
         // Settings screen, styled like the New Game confirmation box
         settings = SettingsMenu.Create(transform, MakeSettingsTheme());
         settings.Closed += OnSettingsClosed;
+
+        // Level Select (Continue opens it), in the same style
+        levelSelect = LevelSelectMenu.Create(transform, MakeSettingsTheme());
+        levelSelect.LevelChosen += OnLevelChosen;
+        levelSelect.Closed += OnLevelSelectClosed;
         if (fader != null) fader.transform.SetAsLastSibling(); // the fade stays on top of everything
 
         Select(hasSave ? continueButton : newGameButton);
@@ -91,6 +100,13 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
+        // Esc (or B on a gamepad) closes Level Select
+        if (levelSelect != null && levelSelect.IsOpen)
+        {
+            if (!busy && CancelPressed()) levelSelect.Close();
+            return;
+        }
+
         // Esc (or B on a gamepad) backs out of the confirmation box
         if (confirmPanel != null && confirmPanel.activeSelf && CancelPressed())
             CloseConfirm();
@@ -98,11 +114,27 @@ public class MainMenu : MonoBehaviour
 
     // ------------------------------------------------------------------ buttons
 
+    // Opens Level Select, with the level you last played already selected
     void OnContinue()
     {
         if (busy || !GameProgress.HasSave) return;
         Play(clickSound);
-        StartCoroutine(LoadLevel(GameProgress.LastLevel));
+        levelSelect.Open();
+        // Open() moves the Level Select panel to the front, so put the fader back on top
+        if (fader != null) fader.transform.SetAsLastSibling();
+    }
+
+    void OnLevelChosen(string sceneName)
+    {
+        if (busy) return;
+        Play(clickSound);
+        StartCoroutine(LoadLevel(sceneName));
+    }
+
+    void OnLevelSelectClosed()
+    {
+        Play(backSound);
+        Select(continueButton);
     }
 
     void OnNewGame()

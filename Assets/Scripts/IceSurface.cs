@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/19/2026
 using UnityEngine;
 
 // Put on an ice platform (the object with the Ground-layer collider). Standing on it lowers the

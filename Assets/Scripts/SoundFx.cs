@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 12/4/2026
 using UnityEngine;
 
 // Plays one-off 2D sound effects (checkpoint bell, platform crack, shrine and portal jingles).

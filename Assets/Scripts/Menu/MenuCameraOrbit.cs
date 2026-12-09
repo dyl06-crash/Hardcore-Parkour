@@ -1,3 +1,5 @@
+// Dylan Meyer
+// 11/19/2026
 // Slow camera drift around the main menu island
 using UnityEngine;
 
