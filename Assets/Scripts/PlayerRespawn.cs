@@ -1,4 +1,5 @@
-//Written by Dylan Meyer 11/11/2026
+// Dylan Meyer, Fletcher Johnson
+// 10/26/2026
 using UnityEngine;
 
 /// <summary>

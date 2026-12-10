@@ -1,3 +1,5 @@
+// Dylan Meyer
+// 11/23/2026
 // One line of the settings menu. Hovering anywhere on it selects its control,
 // and the background lights up while that control is selected (so keyboard/gamepad users can see where they are).
 using UnityEngine;

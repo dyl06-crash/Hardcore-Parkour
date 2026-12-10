@@ -1,3 +1,5 @@
+// Dylan Meyer
+// 11/23/2026
 // Settings screen shared by the main menu and the pause menu. Builds its UI in code.
 //   var settings = SettingsMenu.Create(canvasTransform, theme);
 //   settings.Closed += ...;   settings.Open();

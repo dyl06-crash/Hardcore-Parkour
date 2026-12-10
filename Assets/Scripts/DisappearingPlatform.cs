@@ -1,9 +1,11 @@
+// Fletcher Johnson
+// 11/2/2026
 //Platforms that vanish (Forest, Ice thin/blinking ice, Cliffs). Does not touch player movement.
 using UnityEngine;
 
 /// <summary>
 /// Put on a platform that has a BoxCollider (on the Ground layer) and its visuals as children; the first child is
-/// the part that shakes. The level builders add and configure it.
+/// the part that shakes. It is already set up on the blinking and crumbling blocks in the level scenes.
 ///
 /// OnTouch: once the player stands on it, it shakes for warnTime, disappears for goneTime, then comes back.
 /// Timed:   it blinks on its own: visible for visibleTime, gone for hiddenTime. timeOffset lets a row of
@@ -34,7 +36,7 @@ public class DisappearingPlatform : MonoBehaviour
     public float shakeAmount = 0.06f;
     public Color warnColor = new Color(1f, 0.45f, 0.35f);
 
-    // OnTouch mode only: played when it starts to crack under you (set by LevelPolish; empty = silent)
+    // OnTouch mode only: played when it starts to crack under you (set in the scene; empty = silent)
     public AudioClip crackSound;
 
     BoxCollider box;

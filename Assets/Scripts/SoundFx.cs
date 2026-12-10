@@ -1,8 +1,10 @@
+// Fletcher Johnson
+// 12/4/2026
 using UnityEngine;
 
 // Plays one-off 2D sound effects (checkpoint bell, platform crack, shrine and portal jingles).
 // Each sound gets its own short-lived object that survives scene loads, so a portal jingle isn't cut off.
-// The clips are set on Checkpoint, DisappearingPlatform, AbilityShrine and Portal by LevelPolish when a level is built.
+// The clips are set on Checkpoint, DisappearingPlatform, AbilityShrine and Portal in each level scene.
 public static class SoundFx
 {
     public static void Play(AudioClip clip, float volume = 1f)

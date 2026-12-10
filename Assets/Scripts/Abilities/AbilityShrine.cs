@@ -1,4 +1,5 @@
-//Written by Dylan Meyer 10/20/2026
+// Dylan Meyer, Fletcher Johnson
+// 10/20/2026
 using UnityEngine;
 /// <summary>
 /// Put on a GameObject to have it become "interactible". 
@@ -11,7 +12,7 @@ public class AbilityShrine : MonoBehaviour, IInteractable
     public AbilityType ability;
     // Hide the shrine once used (or straight away when it isn't needed in this level)
     public bool disableAfterUse = true;
-    // Jingle played on unlock (set by LevelPolish; empty = silent)
+    // Jingle played on unlock (set in the scene; empty = silent)
     public AudioClip unlockSound;
 
     bool used;
@@ -21,9 +22,8 @@ public class AbilityShrine : MonoBehaviour, IInteractable
 
     void Start()
     {
-        //Already collected earlier (this level or a previous one), or this level hands it out
-        //by itself (LevelLoadout): don't offer it again
-        if (AbilityProgress.Has(ability) || LevelLoadout.Grants(ability))
+        //This level hands it out by itself (LevelLoadout): don't offer it again
+        if (LevelLoadout.Grants(ability))
         {
             used = true;
             if (disableAfterUse) gameObject.SetActive(false);
@@ -38,7 +38,6 @@ public class AbilityShrine : MonoBehaviour, IInteractable
         //Unlock returns false if the player already has the ability
         if (!player.Unlock(AbilityFactory.Create(ability))) return;
 
-        AbilityProgress.Add(ability); //Remembered for later levels
         SoundFx.Play(unlockSound);
 
         used = true;

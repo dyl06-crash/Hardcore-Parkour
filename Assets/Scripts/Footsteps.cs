@@ -1,7 +1,9 @@
+// Reese Sprenger
+// 12/3/2026
 using UnityEngine;
 
 /// <summary>
-/// Footstep and landing sounds for the player. The level builders put one in every level (LevelPolish) with
+/// Footstep and landing sounds for the player. Every level scene has one with
 /// the Kenney Impact Sounds already filled in, so there is nothing to set up by hand.
 ///
 /// The sound depends on what you are standing on: wood on bridges, planks and boardwalks, otherwise the
@@ -13,7 +15,7 @@ public class Footsteps : MonoBehaviour
 
     public Surface defaultSurface = Surface.Grass;
     public AudioClip[] snow, grass, stone, wood, landing;
-    [Range(0f, 1f)] public float volume = 0.45f;
+    [Range(0f, 1f)] public float volume = 0.25f;
     public float strideWalk = 2.2f;     // metres between steps when walking
     public float strideSprint = 3f;     // ... and when sprinting
 
@@ -67,7 +69,7 @@ public class Footsteps : MonoBehaviour
     {
         if (Physics.Raycast(player.transform.position, Vector3.down, out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Ignore))
         {
-            // the piece's name says what it is (the builders name bridges and planks that way)
+            // the piece's name says what it is (bridges and planks are named that way in the scenes)
             for (Transform t = hit.collider.transform; t != null; t = t.parent)
             {
                 string n = t.name;

@@ -1,3 +1,5 @@
+// Fletcher Johnson
+// 11/6/2026
 using UnityEngine;
 
 // Level list + saved best times (PlayerPrefs). Static so any script can use it.
@@ -58,7 +60,7 @@ public static class BestTimes
         return true;
     }
 
-    // Wipes all best times (Tools > Clear Best Times)
+    // Wipes all best times (not called by the game; kept for testing)
     public static void ClearAll()
     {
         foreach (LevelInfo level in Levels)

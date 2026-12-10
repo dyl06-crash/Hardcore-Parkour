@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: EarthGradient
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 4
+  m_Height: 64
+  m_CompleteImageSize: 1024
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 1024
+  _typelessdata: b66646ffb66646ffb66646ffb66646ffb76747ffb76747ffb76747ffb76747ffb86747ffb86747ffb86747ffb86747ffb86848ffb86848ffb86848ffb86848ffb96948ffb96948ffb96948ffb96948ffba6949ffba6949ffba6949ffba6949ffbb6a49ffbb6a49ffbb6a49ffbb6a49ffbc6b4affbc6b4affbc6b4affbc6b4affbd6b4affbd6b4affbd6b4affbd6b4affbd6c4bffbd6c4bffbd6c4bffbd6c4bffbe6d4bffbe6d4bffbe6d4bffbe6d4bffbf6e4cffbf6e4cffbf6e4cffbf6e4cffc06e4cffc06e4cffc06e4cffc06e4cffc16f4dffc16f4dffc16f4dffc16f4dffc2704effc2704effc2704effc2704effc2704effc2704effc2704effc2704effc3714fffc3714fffc3714fffc3714fffc4724fffc4724fffc4724fffc4724fffc57250ffc57250ffc57250ffc57250ffc67350ffc67350ffc67350ffc67350ffc77451ffc77451ffc77451ffc77451ffc77451ffc77451ffc77451ffc77451ffc87552ffc87552ffc87552ffc87552ffc97652ffc97652ffc97652ffc97652ffca7653ffca7653ffca7653ffca7653ffcb7753ffcb7753ffcb7753ffcb7753ffcb7854ffcb7854ffcb7854ffcb7854ffcc7855ffcc7855ffcc7855ffcc7855ffcd7955ffcd7955ffcd7955ffcd7955ffce7a56ffce7a56ffce7a56ffce7a56ffcf7a56ffcf7a56ffcf7a56ffcf7a56ffd07b57ffd07b57ffd07b57ffd07b57ffd07c57ffd07c57ffd07c57ffd07c57ffd17d58ffd17d58ffd17d58ffd17d58ffd27d58ffd27d58ffd27d58ffd27d58ffd37e59ffd37e59ffd37e59ffd37e59ffd47f59ffd47f59ffd47f59ffd47f59ffd57f5affd57f5affd57f5affd57f5affd5805bffd5805bffd5805bffd5805bffd6815bffd6815bffd6815bffd6815bffd7815cffd7815cffd7815cffd7815cffd8825cffd8825cffd8825cffd8825cffd9835dffd9835dffd9835dffd9835dffd9835dffd9835dffd9835dffd9835dffda845effda845effda845effda845effdb855effdb855effdb855effdb855effdc855fffdc855fffdc855fffdc855fffdd865fffdd865fffdd865fffdd865fffde8760ffde8760ffde8760ffde8760ffde8760ffde8760ffde8760ffde8760ffdf8861ffdf8861ffdf8861ffdf8861ffe08962ffe08962ffe08962ffe08962ffe18962ffe18962ffe18962ffe18962ffe28a63ffe28a63ffe28a63ffe28a63ffe38b63ffe38b63ffe38b63ffe38b63ffe38c64ffe38c64ffe38c64ffe38c64ffe48c64ffe48c64ffe48c64ffe48c64ffe58d65ffe58d65ffe58d65ffe58d65ffe68e65ffe68e65ffe68e65ffe68e65ffe78e66ffe78e66ffe78e66ffe78e66ffe88f66ffe88f66ffe88f66ffe88f66ffe89067ffe89067ffe89067ffe89067ffe99067ffe99067ffe99067ffe99067ffea9168ffea9168ffea9168ffea9168ff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 

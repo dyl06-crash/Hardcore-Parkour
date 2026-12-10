@@ -1,4 +1,5 @@
-//Written by Dylan Meyer 10/20/2026
+// Dylan Meyer
+// 10/20/2026
 using UnityEngine;
 /// <summary>
 /// Everything an ability is allowed to hook into on the player (PlayerMovement calls these for each unlocked ability)

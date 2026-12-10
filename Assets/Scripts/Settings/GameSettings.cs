@@ -1,3 +1,5 @@
+// Dylan Meyer
+// 11/23/2026
 // Player settings: master volume, mouse sensitivity and field of view.
 // Values are saved in PlayerPrefs and applied as soon as they change.
 using System;

@@ -1,10 +1,12 @@
+// Fletcher Johnson
+// 12/4/2026
 using UnityEngine;
 
 /// <summary>
-/// The abilities a level is played with. The level builders put one in every level scene except Practice.
+/// The abilities a level is played with. Every level scene has one except Practice.
 /// The player gets exactly these abilities in this level, whatever was unlocked anywhere else,
 /// so every route plays (and every best time is set) the way the level was designed.
-/// Scenes without a LevelLoadout (Practice, test scenes) still use AbilityProgress as before.
+/// Scenes without a LevelLoadout (Practice) start with no abilities; a shrine there unlocks one for that run only.
 /// </summary>
 public class LevelLoadout : MonoBehaviour
 {

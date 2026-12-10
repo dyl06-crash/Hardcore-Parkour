@@ -39,7 +39,6 @@ EditorBuildSettings:
     path: Assets/Scenes/Cliffs/Cliffs_3.unity
     guid: 02d318ee5f73a3f4c9e345ce7d5baa7c
   m_configObjects:
-    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: ff4fec46609521e409754857306fb5dd, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

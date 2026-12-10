@@ -1,3 +1,5 @@
+// Dylan Meyer
+// 11/19/2026
 // Loops one animation on the character standing on the main menu island
 using UnityEngine;
 
