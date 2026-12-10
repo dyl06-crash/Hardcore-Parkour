@@ -104,13 +104,11 @@ public class PlayerMovement : MonoBehaviour
     void Start()
     {
         //A level's LevelLoadout decides its abilities, so it always plays the way it was designed.
-        //Scenes without one (test scenes) use whatever has been unlocked so far.
+        //Scenes without one (Practice) start with none; a shrine there unlocks its ability for that run.
         //This is in Start, not Awake, because LevelLoadout.Current is only set in LevelLoadout's Awake.
-        IEnumerable<AbilityType> types = LevelLoadout.Current != null
-            ? (IEnumerable<AbilityType>)LevelLoadout.Current.abilities
-            : AbilityProgress.Unlocked;
+        if (LevelLoadout.Current == null) return;
 
-        foreach(AbilityType type in types)
+        foreach(AbilityType type in LevelLoadout.Current.abilities)
         {
             Unlock(AbilityFactory.Create(type));
         }

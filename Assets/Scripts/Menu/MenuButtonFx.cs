@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Hovering with the mouse selects the button, so mouse and keyboard/gamepad share one highlight.
 /// The selected button grows a little, its label slides right, its accent stripe fades in, and it ticks.
-/// Added to the main menu buttons by MainMenuBuilder and to the Settings screen buttons by SettingsMenu.
+/// On the main menu buttons (set up in the scene) and to the Settings screen buttons by SettingsMenu.
 /// </summary>
 [RequireComponent(typeof(Button))]
 public class MenuButtonFx : MonoBehaviour, IPointerEnterHandler, ISelectHandler, IDeselectHandler

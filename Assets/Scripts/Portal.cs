@@ -6,14 +6,14 @@ using UnityEngine.SceneManagement;
 
 // Exit gate at the end of a level (needs a trigger collider). When the player walks in it stops the level
 // stopwatch, marks the level finished (which unlocks the next one) and loads nextScene. In the last level
-// it shows the victory screen instead, with a victory fanfare and then a victory track in place of the level music. The level builders place it and set nextScene for each level.
+// it shows the victory screen instead, with a victory fanfare and then a victory track in place of the level music. Each level scene sets its nextScene.
 public class Portal : MonoBehaviour
 {
     // Scene name to load; it must be in Build Settings. Every level sets its own; MainMenu is the fallback.
     public string nextScene = "MainMenu";
-    // Jingle played as you go through (set by LevelPolish; empty = silent)
+    // Jingle played as you go through (set in the scene; empty = silent)
     public AudioClip enterSound;
-    // Last level only: fanfare as the victory screen opens, then music that loops under it (set by LevelPolish)
+    // Last level only: fanfare as the victory screen opens, then music that loops under it (set in the scene)
     public AudioClip victorySound;
     public AudioClip victoryMusic;
 

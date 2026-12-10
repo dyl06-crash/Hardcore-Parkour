@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Circles the camera slowly around a target, with a gentle up/down float.
 /// screenOffset turns the view a few degrees so the target sits right of center, leaving room for the menu.
-/// MainMenuBuilder puts it on the main menu camera.
+/// It sits on the main menu camera.
 /// </summary>
 public class MenuCameraOrbit : MonoBehaviour
 {
@@ -29,7 +29,7 @@ public class MenuCameraOrbit : MonoBehaviour
         Apply(Time.time);
     }
 
-    /// <summary>Places the camera where it would be at time t. The builder calls this with t = 0.</summary>
+    /// <summary>Places the camera where it would be at time t.</summary>
     public void Apply(float t)
     {
         Vector3 center = target != null ? target.position : Vector3.zero;

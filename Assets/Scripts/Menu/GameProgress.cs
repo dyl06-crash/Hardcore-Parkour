@@ -72,16 +72,15 @@ public static class GameProgress
     /// <summary>True for the last level in play order: its portal ends the game with the victory screen.</summary>
     public static bool IsFinalLevel(string sceneName) => sceneName == Levels[Levels.Length - 1];
 
-    /// <summary>Forget the saved level, every finished level and every unlocked ability. Called by New Game.</summary>
+    /// <summary>Forget the saved level and every finished level. Called by New Game.</summary>
     public static void StartNewGame()
     {
         ClearSave();
         foreach (string level in Levels) PlayerPrefs.DeleteKey(CompletedPrefix + level);
         PlayerPrefs.Save();
-        AbilityProgress.Clear();
     }
 
-    /// <summary>Forget only the saved level; unlocked abilities are kept.</summary>
+    /// <summary>Forget only the saved level; finished levels are kept.</summary>
     public static void ClearSave()
     {
         PlayerPrefs.DeleteKey(LastLevelKey);

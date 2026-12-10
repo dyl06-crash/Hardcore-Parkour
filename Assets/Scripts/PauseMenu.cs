@@ -10,14 +10,14 @@ using UnityEngine.UI;
 
 // Esc menu: Resume, Level Select (with best times; levels unlock in order), Settings, Main Menu. Added by GameUI.
 // Also shows the "You win" screen when the last level's portal is reached (ShowVictory).
-// Styled like the main menu (MainMenuBuilder): a dark shade down the left side, a cream title with a drop
+// Styled like the main menu: a dark shade down the left side, a cream title with a drop
 // shadow, and cream rounded buttons that turn green, grow and slide when you hover them (MenuButtonFx).
 public class PauseMenu : MonoBehaviour
 {
     // True while the menu is open (the game is frozen with Time.timeScale = 0)
     public static bool IsPaused { get; private set; }
 
-    // ---- Main menu colors (the same values MainMenuBuilder uses) ----
+    // ---- Main menu colors (the same values as the main menu scene) ----
     static readonly Color Cream = new Color(0.98f, 0.96f, 0.88f);
     static readonly Color Sage = new Color(0.84f, 0.9f, 0.8f);
     static readonly Color Ink = new Color(0.09f, 0.22f, 0.16f);
@@ -412,7 +412,7 @@ public class PauseMenu : MonoBehaviour
         EventSystem.current.SetSelectedGameObject(button.gameObject);
     }
 
-    // ------------------------------------------------------------------ UI helpers (copied from MainMenuBuilder)
+    // ------------------------------------------------------------------ UI helpers (same style as the main menu)
 
     /// Rounded button with a label, accent stripe and hover animation.
     /// centered = confirm-box style: no accent stripe and the label doesn't slide on hover.

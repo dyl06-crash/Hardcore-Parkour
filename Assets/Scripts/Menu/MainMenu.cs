@@ -12,7 +12,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Sits on the main menu Canvas and runs its buttons, Level Select (opened by Continue), New Game confirmation,
 /// Settings screen, fades and volumes.
-/// The scene is made by Tools > Hardcore Parkour > Build Main Menu, which also fills in these references.
+/// These references are filled in on the main menu scene.
 /// </summary>
 public class MainMenu : MonoBehaviour
 {

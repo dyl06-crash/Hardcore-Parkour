@@ -18,7 +18,7 @@ public class Checkpoint : MonoBehaviour
     public Color activeColor = Color.green;
 
     [Header("Sound")]
-    // Played when this becomes the active checkpoint (set by LevelPolish; empty = silent)
+    // Played when this becomes the active checkpoint (set in the scene; empty = silent)
     public AudioClip reachedSound;
     bool isActive;
 
